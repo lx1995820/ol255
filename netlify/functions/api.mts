@@ -10,6 +10,7 @@ import { getStore } from '@netlify/blobs';
 import { createHash } from 'node:crypto';
 import { archiveCompletedMonths } from '../../lib/honors.js';
 import { ensureCurrentSeason } from '../../lib/seasons.js';
+import { sealEnabled, sealPayload } from '../../lib/seal.js';
 
 // ===== 自建管理员认证（替代 Netlify Identity，迁移到任何平台均可用）=====
 // 环境变量 ADMIN_ACCOUNTS：JSON，键=邮箱、值=密码，如 {"a@qq.com":"pwd1","b@qq.com":"pwd2"}
@@ -355,7 +356,11 @@ export default async (request: Request) => {
       ]);
       const payload = { games: records, players: aggregate(records), seasons: seasonRows, honors, tournaments: await db.select().from(tournaments).orderBy(desc(tournaments.date), desc(tournaments.id)), roundImages: await listRoundImages(), tournamentImages: await listTournamentImages() };
       // 公开读加边缘缓存：2 分钟新鲜 + 10 分钟回源宽限，高峰访问不再反复唤醒数据库；后台读保持实时
-      if (publicRead) return new Response(JSON.stringify(payload), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120, stale-while-revalidate=600' } });
+      // 防扒密封：未持管理员令牌的公开读一律加密输出（curl/爬虫直接请求只能拿到密文）；后台与脚本带令牌仍取明文
+      if (publicRead) {
+        const body = sealEnabled() && !verifyAdminToken(request.headers.get('authorization')) ? sealPayload(payload) : payload;
+        return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120, stale-while-revalidate=600', 'X-Robots-Tag': 'noindex, nofollow' } });
+      }
       return json(payload);
     }
       // ===== 球员卡面头像库维护：图库 CRUD + 待标注队列认领 =====
@@ -728,4 +733,4 @@ export default async (request: Request) => {
   }
 };
 
-export const config: Config = { path: '/api/*', excludedPath: ['/api/comments', '/api/ratings'] };
+export const config: Config = { path: '/api/*', excludedPath: ['/api/comments', '/api/ratings'], rateLimit: { windowLimit: 200, windowSize: 60, aggregateBy: 'ip' } };

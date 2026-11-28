@@ -255,18 +255,46 @@ function updateMonth() {
   });
 }
 
+// ===== 公开数据防扒解封 =====
+// 服务端对 /api/public 与 /api/ratings 的 GET 响应做 AES-256-GCM 密封；
+// 密钥由构建期拆段注入（__PUB_KEY_PARTS__），组装后与服务端 SHA-256(PUBLIC_DATA_KEY) 一致。
+const PUB_KEY_PARTS = __PUB_KEY_PARTS__;
+let pubKeyPromise = null;
+const b64ToBytes = value => Uint8Array.from(atob(String(value).replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+function pubDataKey() {
+  if (!PUB_KEY_PARTS.length) return null; // 未注入密钥 = 服务端明文兼容模式
+  if (!pubKeyPromise) {
+    const secret = PUB_KEY_PARTS.map(part => atob(part)).join('');
+    pubKeyPromise = crypto.subtle.digest('SHA-256', new TextEncoder().encode(secret))
+      .then(hash => crypto.subtle.importKey('raw', hash, { name: 'AES-GCM' }, false, ['decrypt']));
+  }
+  return pubKeyPromise;
+}
+async function unsealPayload(sealed) {
+  const keyPromise = pubDataKey();
+  if (!keyPromise) throw new Error('数据服务配置不完整，请刷新页面重试');
+  const parts = String(sealed).split('.');
+  if (parts.length !== 3 || parts[0] !== 'v1') throw new Error('数据格式无法识别');
+  const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64ToBytes(parts[1]) }, await keyPromise, b64ToBytes(parts[2]));
+  return JSON.parse(new TextDecoder().decode(plain));
+}
+
 async function api(path, options = {}) {
   const headers = { 'Content-Type': 'application/json', ...options.headers };
   if (isAdmin && sessionToken()) headers.Authorization = `Bearer ${sessionToken()}`;
   const response = await fetch(`/api/${path}`, {
     ...options, credentials: 'same-origin', cache: 'no-store', headers,
   });
-  const data = await response.json().catch(() => ({ error:
+  let data = await response.json().catch(() => ({ error:
     response.status === 413 ? '图片请求过大，请裁剪后重试' :
     response.status === 429 ? '服务繁忙，请稍后重试' :
     [502, 504].includes(response.status) ? '服务响应超时，请稍后重试，当前草稿已保留' :
     '数据服务响应异常，请稍后重试',
   }));
+  if (response.ok && data && typeof data.sealed === 'string') {
+    try { data = await unsealPayload(data.sealed); }
+    catch { const error = new Error('数据解密失败，请刷新页面重试'); error.status = response.status; throw error; }
+  }
   if (!response.ok) {
     const error = new Error(data.error || (response.status === 413 ? '图片请求过大，请压缩后重试' : response.status === 429 ? '服务繁忙，请稍后重试' : [502, 504].includes(response.status) ? '服务响应超时，请稍后重试，当前草稿已保留' : '请求失败，请稍后重试'));
     error.status = response.status;
