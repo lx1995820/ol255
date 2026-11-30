@@ -203,8 +203,9 @@ function parseTournament(body: any): typeof tournaments.$inferInsert | null {
     records.push({...record,roundNumber:game.roundNumber});
   }
   // 只校验场次结构完整；records 允许是部分场次（如只有某队的比赛视角），领奖台成员不强求全部出场；
-  // 每场双方各 1-5 人即可（允许赛后删减个别选手记录，不再强制 5v5 满员）
-  if (body.status==='completed' && (!records.length || podium.some(team=>team.length<5 || team.length>6) || [...rounds.values()].some(r=>r.W<1 || r.L<1))) return null;
+  // 每场双方各 1-5 人即可（允许赛后删减个别选手记录，不再强制 5v5 满员）；
+  // records 也允许整体为空（只录名次与 MVP 的届次，如第一届淡然杯），此时自然没有场次可校验
+  if (body.status==='completed' && (podium.some(team=>team.length<5 || team.length>6) || [...rounds.values()].some(r=>r.W<1 || r.L<1))) return null;
   return {name:body.name.trim(),date:body.date,status:body.status,podium,mvp:body.mvp.trim(),records,bracket};
 }
 
