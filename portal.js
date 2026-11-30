@@ -859,10 +859,28 @@ function bindFlip(box) {
   box.querySelectorAll('[data-flip]').forEach(btn => { btn.onclick = () => inner.classList.toggle('flipped'); });
 }
 
+// 比赛场次默认固定在页面最下方；只有精确匹配到某位球员时，才临时移到球员卡片下方
+// （回到底部靠移动节点，不用 CSS order，保证表格里的输入框、分页、滚动位置都不受影响）
+function placeGameLog(up) {
+  const section = select('#gameLogSection');
+  const main = section?.parentElement;
+  if (!section || !main) return;
+  if (up) {
+    const anchor = select('#playerResult');
+    if (anchor && anchor.nextElementSibling !== section) anchor.after(section);
+    return;
+  }
+  const footer = main.querySelector('footer');
+  if (footer && section.nextElementSibling !== footer) main.insertBefore(section, footer);
+}
+
 function lookup(query) {
   const box = select('#playerResult');
-  if (!query.trim()) { box.hidden = true; return; }
-  const player = allPlayers.find(candidate => candidate.nickname === query.trim());
+  const wanted = query.trim();
+  // 先判断是否真有这位球员：没输入、或者输入没对上名字，比赛场次都留在页面底部
+  const player = wanted ? allPlayers.find(candidate => candidate.nickname === wanted) : undefined;
+  placeGameLog(Boolean(player));
+  if (!wanted) { box.hidden = true; return; }
   box.hidden = false;
   if (!player) {
     // 常规赛无数据但锦标赛有记录的选手（如老胡/小铭/阿sir）：给一张以荣誉簿为主的卡
