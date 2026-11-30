@@ -1,6 +1,8 @@
 import { extractAvatars } from './avatar-detect.js';
 const select = selector => document.querySelector(selector);
-const maxImageLength = 4000000;
+// 识别模型对图片体积敏感：>1MB 的图单次推理常超过 20s，会撞函数超时。
+// 1600px 宽 + JPEG 已足够看清红字小字（实测 1000px 即可正确识别），同时加速上传与识别。
+const maxImageLength = 1200000;
 const fileType = file => file.type || (/\.png$/i.test(file.name) ? 'image/png' : /\.jpe?g$/i.test(file.name) ? 'image/jpeg' : /\.webp$/i.test(file.name) ? 'image/webp' : '');
 
 export async function prepareImage(file) {
@@ -19,14 +21,14 @@ export async function prepareImage(file) {
     const context = canvas.getContext('2d');
     if (!context) throw new Error('浏览器无法处理图片，请换用新版浏览器。');
     // Keep small text legible; only reduce dimensions further when the payload needs it.
-    let scale = Math.min(1, 2800 / Math.max(image.naturalWidth, image.naturalHeight));
-    for (let attempt = 0; attempt < 4; attempt++) {
+    let scale = Math.min(1, 1600 / Math.max(image.naturalWidth, image.naturalHeight));
+    for (let attempt = 0; attempt < 5; attempt++) {
       canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
       canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
       context.fillStyle = '#fff';
       context.fillRect(0, 0, canvas.width, canvas.height);
       context.drawImage(image, 0, 0, canvas.width, canvas.height);
-      for (const quality of [0.94, 0.85, 0.75]) {
+      for (const quality of [0.85, 0.75, 0.65, 0.55]) {
         const data = canvas.toDataURL('image/jpeg', quality);
         if (data.length < maxImageLength) return data;
       }
@@ -61,7 +63,28 @@ export async function prepareRoundImages(file) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export async function recognizeScreenshot(api, image, metrics) {  let data;
+// 识别专用压缩：视觉模型的推理耗时随图片体积增长，>1MB 的图常超过函数 24s 超时。
+// 只影响发给 AI 的图，不影响已上传存档的原图；实测 1000–1300px 即可完整识别红字小字。
+async function ocrPayload(image) {
+  if (image.length < 700000) return image;
+  const url = image; // dataURL 可直接加载
+  const img = new Image();
+  await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = reject; img.src = url; });
+  const scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+  canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+  const context = canvas.getContext('2d');
+  if (!context) return image;
+  context.fillStyle = '#fff';
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.8);
+}
+
+export async function recognizeScreenshot(api, rawImage, metrics) {
+  const image = await ocrPayload(rawImage);
+  let data;
   for (let attempt = 0; attempt < 2; attempt++) {
     data = await api('admin/recognize', { method: 'POST', body: JSON.stringify({ image, resolve: attempt > 0 }) });
     if (attempt === 0 && (data.warnings?.length || data.rows?.some(row => !row.nickname || !row.result || metrics.some(key => row[key] == null)))) continue;
