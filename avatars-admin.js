@@ -61,10 +61,10 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
       if (!cardName) { status.textContent = '卡面名不能为空。'; return; }
       btn.disabled = true;
       try {
-        await api('admin/avatars', { method: 'PUT', body: JSON.stringify({ id, cardName }) });
+        const saved = await api('admin/avatars', { method: 'PUT', body: JSON.stringify({ id, cardName }) });
         const item = library.find(a => a.id === id);
         if (item) item.cardName = cardName;
-        status.textContent = `已保存：指纹 …${library.find(a => a.id === id)?.phash.slice(-8) || ''} → 「${cardName}」，相关比赛记录展示已同步使用新名字。`;
+        status.textContent = `已保存：指纹 …${library.find(a => a.id === id)?.phash.slice(-8) || ''} → 「${cardName}」，历史记录已同步改名${saved?.backfilled ? `，并补齐 ${saved.backfilled} 条卡面` : ''}。`;
         status.style.color = '';
       } catch (e) { status.textContent = e.message || '保存失败，请重试。'; status.style.color = '#D92B2B'; }
       finally { btn.disabled = false; }
@@ -89,9 +89,9 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
       const item = pending.find(p => p.key === key);
       btn.disabled = true;
       try {
-        await api('admin/avatar-label', { method: 'POST', body: JSON.stringify({ key, cardName, phash: item?.phash, image: item?.image }) });
+        const saved = await api('admin/avatar-label', { method: 'POST', body: JSON.stringify({ key, cardName, phash: item?.phash, image: item?.image }) });
         pending = pending.filter(p => p.key !== key);
-        status.textContent = `已入库：「${cardName}」，之后识别到该头像自动挂名。`; status.style.color = '';
+        status.textContent = `已入库：「${cardName}」，之后识别到该头像自动挂名。${saved?.backfilled ? `已顺带补齐 ${saved.backfilled} 条历史场次的卡面。` : ''}`; status.style.color = '';
         await load(false);
       } catch (e) { status.textContent = e.message || '入库失败。'; status.style.color = '#D92B2B'; }
     });

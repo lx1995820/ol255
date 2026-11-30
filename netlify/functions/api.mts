@@ -1,7 +1,7 @@
 import type { Config } from '@netlify/functions';
 import { verifyRequestOrigin } from '@netlify/identity';
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '../../db/index.js';
 import { games, seasons, tournaments, nickAliases, avatars, appSettings } from '../../db/schema.js';
 
@@ -62,6 +62,31 @@ const matchAvatar = (library: { cardName: string; phash: string }[], phash: stri
   }
   return best;
 };
+
+// 用当前图库重算所有已存指纹的历史记录：补标注新卡面后自动补齐旧场次（返回更新条数）
+async function backfillCards(db: any): Promise<number> {
+  try {
+    const library = await db.select({ cardName: avatars.cardName, phash: avatars.phash }).from(avatars);
+    if (!library.length) return 0;
+    const rows = await db.select({ id: games.id, cardPhash: games.cardPhash, card: games.card }).from(games).where(isNotNull(games.cardPhash));
+    const byCard = new Map<string, number[]>();
+    for (const row of rows) {
+      const best = matchAvatar(library, String(row.cardPhash));
+      if (!best || best === row.card) continue;
+      if (!byCard.has(best)) byCard.set(best, []);
+      byCard.get(best)!.push(Number(row.id));
+    }
+    let updated = 0;
+    for (const [cardName, ids] of byCard) {
+      for (let i = 0; i < ids.length; i += 400) {
+        const chunk = ids.slice(i, i + 400);
+        await db.update(games).set({ card: cardName }).where(inArray(games.id, chunk));
+        updated += chunk.length;
+      }
+    }
+    return updated;
+  } catch { return 0; }
+}
 
 // 昵称映射表：游戏ID → 联盟昵称（nick_aliases 表，全部为管理员确认过的认领关系）
 // 匹配时忽略大小写与装饰字符（丿丶丨等），识别与导入两条路径都会自动套用
@@ -448,9 +473,13 @@ export default async (request: Request) => {
           const id = Number(abody?.id);
           if (!Number.isSafeInteger(id) || id < 1) return json({ error: '编号无效' }, 400);
           if (!cardName || cardName.length > 60) return json({ error: '请填写卡面名（1-60 字）' }, 400);
+          const before = await db.select({ cardName: avatars.cardName }).from(avatars).where(eq(avatars.id, id));
+          if (!before.length) return json({ error: '记录不存在' }, 404);
           const updated = await db.update(avatars).set({ cardName }).where(eq(avatars.id, id)).returning();
-          if (!updated.length) return json({ error: '记录不存在' }, 404);
-          return json({ updated: { id, cardName } });
+          // 改名后历史记录里的旧卡面名一起改，并重算一遍
+          if (before[0].cardName !== cardName) await db.update(games).set({ card: cardName }).where(eq(games.card, before[0].cardName)).catch(() => null);
+          const backfilled = await backfillCards(db);
+          return json({ updated: { id, cardName }, backfilled });
         }
         if (!cardName || cardName.length > 60) return json({ error: '请填写卡面名（1-60 字）' }, 400);
         const phash = abody?.phash;
@@ -470,7 +499,9 @@ export default async (request: Request) => {
           row = (await db.insert(avatars).values({ cardName, phash, blobKey: image ? blobKey : null }).returning())[0];
         }
         if (isLabel) await uploads().delete(String(abody.key)).catch(() => null);
-        return json({ saved: { id: row.id, cardName: row.cardName, phash: row.phash } }, dup.length ? 200 : 201);
+        // 新卡面入库后，用整份图库重算历史指纹，把以前认不出的场次补上
+        const backfilled = await backfillCards(db);
+        return json({ saved: { id: row.id, cardName: row.cardName, phash: row.phash }, backfilled }, dup.length ? 200 : 201);
       }
     if (extra && request.method === 'POST') {
       const limit = (path.endsWith('recognize') || path.endsWith('upload')) ? 4500000 : (path.endsWith('/round-image') || path.endsWith('/tournament-image')) ? 2200000 : 150000;
@@ -760,9 +791,11 @@ export default async (request: Request) => {
             const cardName = matchAvatar(library, c.phash);
             const nick = applyAlias(aliasMap, c.nickname);
             if (cardName) {
-              await db.update(games).set({ card: cardName }).where(and(eq(games.date, date), eq(games.roundNumber, roundNumber), eq(games.nickname, nick)));
+              await db.update(games).set({ card: cardName, cardPhash: c.phash }).where(and(eq(games.date, date), eq(games.roundNumber, roundNumber), eq(games.nickname, nick)));
               cardMatched++;
             } else if (typeof c.crop === 'string' && c.crop.length <= 30000 && /^data:image\/jpeg;base64,/.test(c.crop)) {
+              // 未命中也要留下指纹：以后把这张头像标注进图库，可自动回填本场卡面
+              await db.update(games).set({ cardPhash: c.phash }).where(and(eq(games.date, date), eq(games.roundNumber, roundNumber), eq(games.nickname, nick)));
               const hash24 = (c.phash as string).slice(0, 24);
               const pendKey = 'avatar-pending:' + hash24;
               // 管理员已忽略的头像（如频道水印图）不再入队

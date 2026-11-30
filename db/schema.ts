@@ -25,6 +25,8 @@ export const games = pgTable('games', {
   result: text('result').notNull(),
   // 该选手本场使用的游戏卡面（如"06姚明"），来自头像图库映射，未识别为空
   card: text('card'),
+  // 本场该选手头像的感知哈希：补标注新卡面后可据此自动回填 card（无需重新识别）
+  cardPhash: text('card_phash'),
 }, table => [
   index('games_date_idx').on(table.date),
   check('games_round_number_check', sql`${table.roundNumber} BETWEEN 1 AND 10000`),
