@@ -48,6 +48,24 @@
 </section>
 <section id="playerResult" class="player-result" hidden>
 </section>
+<section class="card table-card">
+<div class="card-title">
+<div><p class="eyebrow">GAME LOG</p><h2>比赛场次 <small id="publicRecordCount"></small></h2></div>
+<input id="publicFilter" class="filter" aria-label="按选手绰号筛选比赛" placeholder="按绰号筛选">
+</div>
+<p class="field-help">按绰号、日期、场次筛选比赛明细，同场选手共用编号。待分配记录仍计入选手场均，不计入已分配场次总数。</p>
+<div class="round-filters">
+<label>比赛日期<select id="publicDateFilter"></select></label>
+<label>比赛场次<select id="publicRoundFilter"></select></label>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>日期 / 场次</th><th>绰号</th><th>得分</th><th>篮板</th><th>助攻</th><th>抢断</th><th>盖帽</th><th>胜负</th><th>截图</th></tr></thead>
+<tbody id="publicGameRows"><tr><td colspan="9" class="empty">正在读取比赛场次…</td></tr></tbody>
+</table>
+</div>
+<div class="pager" id="publicPager"></div>
+</section>
 <section class="card">
 <div class="card-title">
 <div>
@@ -69,24 +87,7 @@
 <p class="empty">正在读取比赛数据…</p>
 </div>
 </section>
-<section class="card table-card">
-<div class="card-title">
-<div><p class="eyebrow">GAME LOG</p><h2>比赛场次 <small id="publicRecordCount"></small></h2></div>
-<input id="publicFilter" class="filter" aria-label="按选手绰号筛选比赛" placeholder="按绰号筛选">
-</div>
-<p class="field-help">按绰号、日期、场次筛选比赛明细，同场选手共用编号。待分配记录仍计入选手场均，不计入已分配场次总数。</p>
-<div class="round-filters">
-<label>比赛日期<select id="publicDateFilter"></select></label>
-<label>比赛场次<select id="publicRoundFilter"></select></label>
-</div>
-<div class="table-wrap">
-<table>
-<thead><tr><th>日期 / 场次</th><th>绰号</th><th>得分</th><th>篮板</th><th>助攻</th><th>抢断</th><th>盖帽</th><th>胜负</th><th>截图</th></tr></thead>
-<tbody id="publicGameRows"><tr><td colspan="9" class="empty">正在读取比赛场次…</td></tr></tbody>
-</table>
-</div>
-<div class="pager" id="publicPager"></div>
-</section>
+
 <section class="card"><div class="card-title"><div><p class="eyebrow">CAREER HIGHS</p><h2>单场封神榜</h2></div><span class="public-note">五项纪录 · 各前五名</span></div><p class="field-help">按所选范围内每位选手的单场最高值排名，不设场次门槛；同值按日期、场次、记录编号排序。</p><div id="singleLeaders" class="honor-grid"></div></section>
 <section class="card tournament-section" id="tournaments"><div class="card-title"><div><p class="eyebrow">ONE DAY / OWN GLORY</p><h2>独立锦标赛</h2></div><span class="public-note">独立赛场 · 专属荣誉</span></div><p class="field-help">与日常榜单完全独立，保留每届赛事的五项场均前三、冠亚季军阵容与 MVP。</p><label>选择锦标赛<select id="tournamentChoice" disabled><option>正在加载赛事…</option></select></label><div id="tournamentContent" aria-live="polite"><p class="empty">正在加载锦标赛数据…</p></div></section>
 <section class="card"><div class="card-title"><div><p class="eyebrow">CHEMISTRY FILES</p><h2>球场关系档案</h2></div></div><details class="ranking-rules"><summary>查看组合统计规则</summary><p class="field-help">每类展示前五，共同参赛至少 10 场；同日期同场次且胜负相同视为队友，胜负相反视为对手。搭子与三巨头按平滑胜率（胜场 + 5）÷（场次 + 10）排序，降低小样本全胜的偶然性，再按场次、人均综合表现排序；卧龙凤雏按平滑胜率升序。一生之敌要求交手及其他对局各满 10 场，按相较其他对局的平滑胜率下降排序。默契老搭档按共同出场次数排序；势均力敌按实际交手胜率接近 50% 排序，同分优先更多场次。待分配场次与异常阵容不参与。25 分俱乐部按单场 ≥25 分认定，常规赛与锦标赛合并统计，成员卡片附当场战绩截图（有截图时可点击放大）。</p></details><div id="relationshipRows" class="honor-grid"></div></section>
