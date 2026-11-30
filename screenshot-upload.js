@@ -82,6 +82,20 @@ async function ocrPayload(image) {
   return canvas.toDataURL('image/jpeg', 0.8);
 }
 
+// 同场同昵称的记录会被数据库唯一约束挡掉（旧版是静默丢弃一条）。提前查出来让管理员改名，
+// 典型场景：两个不同游戏ID被映射成同一个昵称（如「華强卖瓜」和真「轩少」）。
+export function findDuplicateNames(rows) {
+  const counts = new Map();
+  rows.forEach(row => {
+    const key = [row.date, row.roundNumber, row.nickname].join('\u0001');
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  });
+  return [...counts.entries()].filter(([, count]) => count > 1).map(([key, count]) => {
+    const [date, roundNumber, nickname] = key.split('\u0001');
+    return { date, roundNumber, nickname, count };
+  });
+}
+
 export async function recognizeScreenshot(api, rawImage, metrics) {
   const image = await ocrPayload(rawImage);
   let data;
@@ -140,6 +154,11 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
       captureReview();
       const rows = items.flatMap(item => item.rows.filter(row => row.include).map(row => Object.fromEntries(['date', 'roundNumber', 'nickname', ...metrics, 'result'].map(key => [key, row[key]]))));
       if (!rows.length) { status.textContent = '请至少勾选一条记录。'; return; }
+      const duplicateNames = findDuplicateNames(rows);
+      if (duplicateNames.length) {
+        status.textContent = `未提交：同场有重复昵称（${duplicateNames.map(d => `第 ${d.roundNumber} 场「${d.nickname}」共 ${d.count} 条`).join('、')}）。请把其中一条改成正确昵称后再提交。`;
+        return;
+      }
       saving = true; updateQueue(); status.textContent = `正在保存 ${rows.length} 条记录，请勿关闭页面或重复提交…`;
       try {
         const response = await api('admin/import', { method: 'POST', body: JSON.stringify({ rows, confirm: true }) });
@@ -147,7 +166,10 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
         items.filter(item => item.state === 'success').forEach(item => URL.revokeObjectURL(item.url));
         items = items.filter(item => item.state !== 'success');
         reviewConfirmed = false; renderReview();
-        status.textContent = `已成功录入 ${response.count} 条记录。${items.length ? '剩余图片仍在队列中，可继续识别。' : '可继续添加下一批截图。'}`;
+        const conflictNote = Array.isArray(response.conflicts) && response.conflicts.length
+          ? `另有 ${response.conflicts.length} 条未入库（${response.conflicts.slice(0, 3).map(c => `第 ${c.roundNumber} 场「${c.nickname}」${c.reason}`).join('、')}${response.conflicts.length > 3 ? ' 等' : ''}），请核对后补录。`
+          : '';
+        status.textContent = `已成功录入 ${response.count} 条记录。${conflictNote}${items.length ? '剩余图片仍在队列中，可继续识别。' : '可继续添加下一批截图。'}`;
         try { await loadAdmin(); } catch { status.textContent += ' 列表刷新失败，数据已保存，请勿重复导入。'; }
       } catch (error) {
         status.textContent = error.status ? `未保存：${error.message}。核对内容已保留。` : '未能确认保存结果，核对内容已保留。请先在比赛列表核实是否入库，再决定是否重试，避免重复录入。';
@@ -264,27 +286,38 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
           captureReview();
           item.rows = data.rows.map(row => ({ ...row, include: true, date: item.date, roundNumber: item.roundNumber }));
           item.warnings = Array.isArray(data.warnings) ? data.warnings.filter(w => typeof w === 'string') : [];
-          item.state = 'success'; item.message = `提取 ${item.rows.length} 条记录，正在自动入库。`;
-          // Save each screenshot independently so one failure cannot block the batch.
-          const rows = item.rows.map(row => Object.fromEntries(['date', 'roundNumber', 'nickname', ...metrics, 'result'].map(key => [key, row[key]])));
-          // 头像卡面候选：10 行记录时按行序配对（左队 5 + 右队 5），提取失败静默跳过不影响入库
-          let cards = [];
-          if (rows.length === 10) {
+          item.state = 'success';
+          const duplicateNames = findDuplicateNames(item.rows);
+          if (duplicateNames.length) {
+            // 不自动入库：保留在核对区，由管理员确认是哪个昵称错了再改名提交
+            item.message = `未自动入库：同场出现重复昵称（${duplicateNames.map(d => `第 ${d.roundNumber} 场「${d.nickname}」共 ${d.count} 条`).join('、')}）。请在下方「核对记录」里把其中一条改成正确昵称，再点“自动处理并录入已勾选记录”。`;
+          } else {
+            item.message = `提取 ${item.rows.length} 条记录，正在自动入库。`;
+            // Save each screenshot independently so one failure cannot block the batch.
+            const rows = item.rows.map(row => Object.fromEntries(['date', 'roundNumber', 'nickname', ...metrics, 'result'].map(key => [key, row[key]])));
+            // 头像卡面候选：10 行记录时按行序配对（左队 5 + 右队 5），提取失败静默跳过不影响入库
+            let cards = [];
+            if (rows.length === 10) {
+              try {
+                const faces = await extractAvatars(item.file);
+                if (faces.length === 10) cards = faces.map((f, i) => ({ nickname: rows[i].nickname, phash: f.phash, crop: f.crop }));
+              } catch { /* 头像提取失败不影响入库 */ }
+            }
+            const response = await api('admin/import', { method: 'POST', body: JSON.stringify({ rows, confirm: true, cards }) });
+            // 入库成功后自动把当场截图挂到比赛记录（前台可预览）；挂图失败不阻塞入库结果，仅提示
             try {
-              const faces = await extractAvatars(item.file);
-              if (faces.length === 10) cards = faces.map((f, i) => ({ nickname: rows[i].nickname, phash: f.phash, crop: f.crop }));
-            } catch { /* 头像提取失败不影响入库 */ }
+              const pair = await prepareRoundImages(item.file);
+              await api('admin/round-image', { method: 'POST', body: JSON.stringify({ date: item.date, roundNumber: item.roundNumber, image: pair.image, thumb: pair.thumb }) });
+            } catch { item.warnings = [...(item.warnings || []), '当场截图未保存成功，可在比赛记录的编辑里补传。']; }
+            if (Array.isArray(response.conflicts) && response.conflicts.length) {
+              const conflictText = response.conflicts.slice(0, 3).map(c => `第 ${c.roundNumber} 场「${c.nickname}」${c.reason}`).join('、');
+              item.warnings = [...(item.warnings || []), `有 ${response.conflicts.length} 条未入库（${conflictText}${response.conflicts.length > 3 ? ' 等' : ''}）。若确属漏录，请在核对区改名后补录，否则可忽略。`];
+            }
+            item.state = 'saved';
+            item.message = `已入库 ${response.count} 条，跳过已有记录 ${response.skipped ?? 0} 条，当场截图已保存。${response.cardMatched ? `识别出 ${response.cardMatched} 个卡面。` : ''}${item.warnings.length ? '自动补全与匹配说明见下方，可在比赛列表修改。' : ''}`;
+            item.rows = [];
+            reviewConfirmed = false;
           }
-          const response = await api('admin/import', { method: 'POST', body: JSON.stringify({ rows, confirm: true, cards }) });
-          // 入库成功后自动把当场截图挂到比赛记录（前台可预览）；挂图失败不阻塞入库结果，仅提示
-          try {
-            const pair = await prepareRoundImages(item.file);
-            await api('admin/round-image', { method: 'POST', body: JSON.stringify({ date: item.date, roundNumber: item.roundNumber, image: pair.image, thumb: pair.thumb }) });
-          } catch { item.warnings = [...(item.warnings || []), '当场截图未保存成功，可在比赛记录的编辑里补传。']; }
-          item.state = 'saved';
-          item.message = `已入库 ${response.count} 条，跳过已有记录 ${response.skipped ?? 0} 条，当场截图已保存。${response.cardMatched ? `识别出 ${response.cardMatched} 个卡面。` : ''}${item.warnings.length ? '自动补全与匹配说明见下方，可在比赛列表修改。' : ''}`;
-          item.rows = [];
-          reviewConfirmed = false;
         } catch (error) {
           captureReview();
           item.state = 'failed';

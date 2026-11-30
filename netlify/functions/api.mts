@@ -714,7 +714,27 @@ export default async (request: Request) => {
       const aliasMap = await loadAliasMap(db);
       const values = body.rows.map(parseGame).map((v: GameInput | null) => v && typeof v.nickname === 'string' ? { ...v, nickname: applyAlias(aliasMap, v.nickname) } : v);
       if (values.some((v: GameInput | null)=> !v || v.roundNumber===null)) return json({ error: '存在无效行，请检查日期、场次、昵称、胜负和五项整数数据' }, 400);
-      const changed = await db.insert(games).values(values as GameInput[]).onConflictDoNothing({ target: [games.date, games.roundNumber, games.nickname] }).returning({ id: games.id });
+      // 同场同昵称冲突：不再静默丢弃，改为把冲突行原样返回给前端，由管理员改名后再入库
+      const conflicts: { date: string; roundNumber: number; nickname: string; reason: string }[] = [];
+      const rowKey = (v: GameInput) => `${v.date}|${v.roundNumber}|${v.nickname}`;
+      const seenKeys = new Set<string>();
+      const uniqueRows: GameInput[] = [];
+      for (const value of values as GameInput[]) {
+        const key = rowKey(value);
+        if (seenKeys.has(key)) { conflicts.push({ date: value.date, roundNumber: Number(value.roundNumber), nickname: value.nickname, reason: '本次提交里重复' }); continue; }
+        seenKeys.add(key); uniqueRows.push(value);
+      }
+      const dates = [...new Set(uniqueRows.map(value => value.date))];
+      const existing = dates.length
+        ? await db.select({ date: games.date, roundNumber: games.roundNumber, nickname: games.nickname }).from(games).where(inArray(games.date, dates))
+        : [];
+      const existingKeys = new Set(existing.map(row => `${row.date}|${row.roundNumber}|${row.nickname}`));
+      const toInsert = uniqueRows.filter(value => {
+        if (!existingKeys.has(rowKey(value))) return true;
+        conflicts.push({ date: value.date, roundNumber: Number(value.roundNumber), nickname: value.nickname, reason: '该场已有同名记录' });
+        return false;
+      });
+      const changed = await db.insert(games).values(toInsert).onConflictDoNothing({ target: [games.date, games.roundNumber, games.nickname] }).returning({ id: games.id });
       // 头像卡面候选：图库命中则写入该场记录；未命中进待标注队列（按哈希去重）
       let cardMatched = 0;
       if (Array.isArray(body.cards) && body.cards.length && values.length) {
@@ -737,7 +757,7 @@ export default async (request: Request) => {
           }
         }
       }
-      return json({ count: changed.length, skipped: values.length - changed.length, cardMatched },201);
+      return json({ count: changed.length, skipped: values.length - changed.length, conflicts: conflicts.slice(0, 20), cardMatched },201);
     }
     const id = match ? Number(match[1]) : null;
     if (match && (!Number.isSafeInteger(id) || id! < 1)) return json({ error: '记录编号无效' }, 400);
