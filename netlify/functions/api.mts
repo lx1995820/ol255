@@ -340,10 +340,11 @@ export default async (request: Request) => {
   const tournamentMatch = path.match(/^\/api\/admin\/tournaments\/(\d+)$/);
   const extra = ['/api/admin/upload', '/api/admin/recognize', '/api/admin/import', '/api/admin/seasons', '/api/admin/rename', '/api/admin/round-image', '/api/admin/tournament-image', '/api/admin/settings'].includes(path);
   const avatarRoute = path === '/api/admin/avatars' || path === '/api/admin/avatar-label';
+  const aliasRoute = path === '/api/admin/aliases';
   const collection = path === '/api/admin/games';
   const match = path.match(/^\/api\/admin\/games\/(\d+)$/);
   const loginRoute = path === '/api/admin/login';
-  if (!publicRead && !loginRoute && !avatarRoute && !collection && !match && !extra && !tournamentCollection && !tournamentMatch) return json({ error: '接口不存在' }, 404);
+  if (!publicRead && !loginRoute && !avatarRoute && !aliasRoute && !collection && !match && !extra && !tournamentCollection && !tournamentMatch) return json({ error: '接口不存在' }, 404);
   try {
     if (!publicRead) {
       if (request.method !== 'GET') {
@@ -412,6 +413,37 @@ export default async (request: Request) => {
       return json({ image, report: await uploads().get(key + '-report') });
     }
     const db = getDb();
+    // ===== 昵称映射维护：一个玩家可以有多个游戏ID，全部指向同一个联盟昵称 =====
+    // 表结构唯一键在「游戏ID」上（不限制昵称），所以多 ID → 同一玩家天然支持；
+    // 这里只是把它暴露成可查看/可增删的界面，避免只能靠改名间接写入。
+    if (aliasRoute) {
+      if (request.method === 'GET') {
+        const rows = await db.select().from(nickAliases).orderBy(nickAliases.nickname, nickAliases.alias);
+        return json({ aliases: rows.map(r => ({ id: r.id, alias: r.alias, nickname: r.nickname })) });
+      }
+      if (request.method === 'DELETE') {
+        const id = Number(url.searchParams.get('id'));
+        if (!Number.isSafeInteger(id) || id < 1) return json({ error: '编号无效' }, 400);
+        const removed = await db.delete(nickAliases).where(eq(nickAliases.id, id)).returning();
+        if (!removed.length) return json({ error: '这条映射不存在，请刷新后重试' }, 404);
+        return json({ removed: { id, alias: removed[0].alias, nickname: removed[0].nickname } });
+      }
+      if (request.method !== 'POST') return json({ error: '接口不存在' }, 404);
+      const raw = await request.text();
+      if (raw.length > 4000) return json({ error: '请求过大' }, 413);
+      let abody: any;
+      try { abody = JSON.parse(raw); } catch { return json({ error: '提交格式不正确' }, 400); }
+      if (abody?.confirm !== true) return json({ error: '请确认要保存这条映射' }, 400);
+      const alias = typeof abody?.alias === 'string' ? abody.alias.trim() : '';
+      const nickname = typeof abody?.nickname === 'string' ? abody.nickname.trim() : '';
+      if (!alias || alias.length > 80 || !nickname || nickname.length > 80) return json({ error: '游戏ID与目标昵称都要填（1–80 字）' }, 400);
+      if (/[\r\n\t]/.test(alias) || /[\r\n\t]/.test(nickname)) return json({ error: '不能包含换行或制表符' }, 400);
+      if (aliasNorm(alias) === aliasNorm(nickname)) return json({ error: '游戏ID与目标昵称相同，不需要映射' }, 400);
+      const saved = await db.insert(nickAliases).values({ alias, nickname })
+        .onConflictDoUpdate({ target: nickAliases.alias, set: { nickname } }).returning();
+      const siblings = await db.select().from(nickAliases).where(eq(nickAliases.nickname, nickname));
+      return json({ alias: saved[0], nickname, aliasesForNickname: siblings.map(r => r.alias) }, 201);
+    }
     if (tournamentCollection || tournamentMatch) {
       if (request.method === 'GET' && tournamentCollection) return json({ tournaments: await db.select().from(tournaments).orderBy(desc(tournaments.date), desc(tournaments.id)) });
       const id = tournamentMatch ? Number(tournamentMatch[1]) : null;
@@ -813,18 +845,34 @@ export default async (request: Request) => {
       }
       if (!Array.isArray(body?.rows) || body.rows.length<1 || body.rows.length>200 || body.confirm !== true) return json({ error: '请核对并确认 1–200 条比赛记录' }, 400);
       const aliasMap = await loadAliasMap(db);
-      const values = body.rows.map(parseGame).map((v: GameInput | null) => v && typeof v.nickname === 'string' ? { ...v, nickname: applyAlias(aliasMap, v.nickname) } : v);
+      const parsed = body.rows.map(parseGame);
+      const rawNames = parsed.map((p: GameInput | null) => (p && typeof p.nickname === 'string' ? p.nickname : ''));
+      const values = parsed.map((v: GameInput | null) => v && typeof v.nickname === 'string' ? { ...v, nickname: applyAlias(aliasMap, v.nickname) } : v);
       if (values.some((v: GameInput | null)=> !v || v.roundNumber===null)) return json({ error: '存在无效行，请检查日期、场次、昵称、胜负和五项整数数据' }, 400);
       // 同场同昵称冲突：不再静默丢弃，改为把冲突行原样返回给前端，由管理员改名后再入库
       const conflicts: { date: string; roundNumber: number; nickname: string; reason: string }[] = [];
       const rowKey = (v: GameInput) => `${v.date}|${v.roundNumber}|${v.nickname}`;
       const seenKeys = new Set<string>();
       const uniqueRows: GameInput[] = [];
-      for (const value of values as GameInput[]) {
+      // 一个玩家可以有多个游戏ID：记录每个「昵称+场次」出现过哪些原始ID，冲突时能说清是哪两个ID撞了
+      const rawByKey = new Map<string, string[]>();
+      (values as GameInput[]).forEach((value, index) => {
         const key = rowKey(value);
-        if (seenKeys.has(key)) { conflicts.push({ date: value.date, roundNumber: Number(value.roundNumber), nickname: value.nickname, reason: '本次提交里重复' }); continue; }
+        const raw = rawNames[index] || value.nickname;
+        const list = rawByKey.get(key) ?? [];
+        if (!list.includes(raw)) list.push(raw);
+        rawByKey.set(key, list);
+        if (seenKeys.has(key)) {
+          conflicts.push({
+            date: value.date, roundNumber: Number(value.roundNumber), nickname: value.nickname,
+            reason: list.length > 1
+              ? `游戏ID「${list.join('」「')}」都映射到「${value.nickname}」，同一场只能记一次，请核对本场是哪个ID（多ID映射可在「选手ID映射」里改）`
+              : '本次提交里重复',
+          });
+          return;
+        }
         seenKeys.add(key); uniqueRows.push(value);
-      }
+      });
       const dates = [...new Set(uniqueRows.map(value => value.date))];
       const existing = dates.length
         ? await db.select({ date: games.date, roundNumber: games.roundNumber, nickname: games.nickname }).from(games).where(inArray(games.date, dates))

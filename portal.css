@@ -87,6 +87,17 @@
 .avatar-item .avatar-name{width:100%;border:1px solid #dfdfdc;border-radius:6px;padding:6px 8px;font-size:12px;margin-bottom:6px}
 .avatar-item .avatar-ops{display:flex;gap:4px}
 .avatar-item .avatar-suggest{display:block;margin:-2px 0 6px;font-size:11px;color:#B4531F;line-height:1.45}
+/* 选手ID映射（一个玩家多个游戏ID） */
+.alias-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:10px 0}
+.alias-form label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:#666;min-width:200px;flex:1 1 200px}
+.alias-form input{border:1px solid var(--line);border-radius:6px;padding:7px 9px;font-size:13px;background:#fff;color:inherit}
+.alias-groups{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.alias-row{display:flex;gap:12px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px}
+.alias-row strong{min-width:96px;font-size:13px;font-weight:600}
+.alias-chips{display:flex;flex-wrap:wrap;gap:6px}
+.alias-chip{display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 9px;border-radius:12px;background:rgba(0,0,0,.05);font-size:12px}
+.alias-chip button{border:0;background:transparent;color:#999;cursor:pointer;font-size:14px;line-height:1;padding:0 2px}
+.alias-chip button:hover{color:#D92B2B}
 .avatar-item .row-btn{margin-left:0;padding:4px 10px;border:1px solid var(--line);border-radius:6px}
 /* 比赛记录里的卡面标签 */
 .card-tag{display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;background:rgba(217,43,43,.08);color:#D92B2B;font-size:10px;font-weight:600;vertical-align:1px}

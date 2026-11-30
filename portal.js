@@ -2,6 +2,7 @@ import { initializeScreenshotUpload } from './screenshot-upload.js';
 import { renderTournamentSection, initializeTournamentAdmin } from './tournaments.js';
 import { initializeTeamSplitter } from './team-splitter.js';
 import { initializeAvatarsAdmin } from './avatars-admin.js';
+import { initializeAliasesAdmin } from './aliases-admin.js';
 import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue } from './lib/statistics.js';
 import { initializePlayerComments, stars } from './player-comments.js';
 
@@ -555,6 +556,7 @@ async function initializeAdmin() {
   loadTournaments = initializeTournamentAdmin(api, escapeHtml);
   initializeTeamSplitter(api, escapeHtml);
   initializeAvatarsAdmin(api, escapeHtml);
+  initializeAliasesAdmin(api, escapeHtml);
   // 比赛记录里的当场截图：点击缩略图放大查看原图
   select('#gameRows').addEventListener('click', event => {
     const img = event.target.closest('.round-thumb');

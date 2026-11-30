@@ -321,7 +321,7 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
           const duplicateNames = findDuplicateNames(item.rows);
           if (duplicateNames.length) {
             // 不自动入库：保留在核对区，由管理员确认是哪个昵称错了再改名提交
-            item.message = `未自动入库：同场出现重复昵称（${duplicateNames.map(d => `第 ${d.roundNumber} 场「${d.nickname}」共 ${d.count} 条`).join('、')}）。请在下方「核对记录」里把其中一条改成正确昵称，再点“自动处理并录入已勾选记录”。`;
+            item.message = `未自动入库：同场出现重复昵称（${duplicateNames.map(d => `第 ${d.roundNumber} 场「${d.nickname}」共 ${d.count} 条`).join('、')}）。两个游戏ID若都映射到同一玩家也会这样，可在后台「选手ID映射」核对；确认后请在下方「核对记录」里把其中一条改成正确昵称，再点“自动处理并录入已勾选记录”。`;
           } else {
             item.message = `提取 ${item.rows.length} 条记录，正在自动入库。`;
             // Save each screenshot independently so one failure cannot block the batch.
