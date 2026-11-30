@@ -339,7 +339,7 @@ export default async (request: Request) => {
       let body: any;
       try { body = JSON.parse(raw); } catch { return json({error:'提交格式不正确'},400); }
       const values = parseTournament(body);
-      if (!values) return json({error:'请检查赛事名称、日期、场次与五项整数数据；同场每队最多 5 人，昵称不能重复；每场胜负双方至少各 1 人。结束赛事须填写各 5 人的冠亚季军阵容及参赛 MVP。'},400);
+      if (!values) return json({error:'请检查赛事名称、日期、场次与五项整数数据；同场每队最多 5 人，昵称不能重复；每场胜负双方至少各 1 人。结束赛事须填写各 5-6 人的冠亚季军阵容及参赛 MVP。'},400);
       if (tournamentMatch && (!Number.isSafeInteger(body.revision) || body.revision < 1)) return json({error:'请重新加载赛事后保存'},400);
       const changed = tournamentCollection
         ? await db.insert(tournaments).values(values).returning()
