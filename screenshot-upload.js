@@ -103,7 +103,7 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
   select('#batchDate').value = today();
   const stateLabels = { waiting: '等待识别', preparing: '正在压缩', recognizing: '正在上传并识别', saved: '已入库', success: '待自动处理', failed: '处理失败' };
   const updateQueue = () => {
-    queue.innerHTML = items.map((item, index) => `<article class="upload-item" data-state="${item.state}"><a href="${item.url}" target="_blank" rel="noopener" title="打开原图核对"><img src="${item.url}" alt="第 ${index + 1} 张比赛截图"></a><div><strong>${index + 1}. ${escapeHtml(item.file.name)}</strong><small>${(item.file.size / 1024 / 1024).toFixed(2)} MB · ${item.roundNumber ? `第 ${item.roundNumber} 场 · ` : ''}${stateLabels[item.state]}</small>${item.message ? `<p>${escapeHtml(item.message)}</p>` : ''}${item.uploadKey ? `<small>截图留存编号：${escapeHtml(item.uploadKey)}</small><button type="button" class="ghost" data-report="${index}">下载留存识别报告</button>` : ''}${item.warnings.map(w => `<p class="upload-warning">核对提醒：${escapeHtml(w)}</p>`).join('')}</div>${item.state !== 'success' ? `<button type="button" class="ghost" data-remove="${index}" ${busy || saving ? 'disabled' : ''} aria-label="移除第 ${index + 1} 张图片">移除</button>` : ''}</article>`).join('');
+    queue.innerHTML = items.map((item, index) => `<article class="upload-item" data-state="${item.state}"><a href="${item.url}" target="_blank" rel="noopener" title="打开原图核对"><img src="${item.url}" alt="第 ${index + 1} 张比赛截图"></a><div><strong>${index + 1}. ${escapeHtml(item.file.name)}</strong><small>${(item.file.size / 1024 / 1024).toFixed(2)} MB · ${item.roundNumber ? `第 ${item.roundNumber} 场 · ` : ''}${stateLabels[item.state]}</small>${item.message ? `<p>${escapeHtml(item.message)}</p>` : ''}${item.uploadKey ? `<small>截图留存编号：${escapeHtml(item.uploadKey)}</small><button type="button" class="ghost" data-report="${index}">下载留存识别报告</button>` : ''}${item.warnings.map(w => `<p class="upload-warning">核对提醒：${escapeHtml(w)}</p>`).join('')}${item.state === 'failed' ? `<button type="button" class="ghost" data-retry="${index}" ${busy || saving ? 'disabled' : ''}>重试这张 →</button>` : ''}</div>${item.state !== 'success' ? `<button type="button" class="ghost" data-remove="${index}" ${busy || saving ? 'disabled' : ''} aria-label="移除第 ${index + 1} 张图片">移除</button>` : ''}</article>`).join('');
     start.disabled = busy || saving || !items.some(item => item.state === 'waiting');
     start.textContent = items.some(item => item.state === 'success') ? '继续识别待处理图片 →' : '开始识别 →';
     retry.hidden = !items.some(item => item.state === 'failed'); retry.disabled = busy || saving;
@@ -193,6 +193,13 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
       finally { reportButton.disabled = false; }
       return;
     }
+    const retryButton = event.target.closest('[data-retry]');
+    if (retryButton) {
+      if (busy || saving) return;
+      captureReview();
+      run(true, Number(retryButton.dataset.retry));
+      return;
+    }
     const button = event.target.closest('[data-remove]');
     if (!button || busy || saving) return;
     captureReview();
@@ -205,7 +212,7 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
     review.innerHTML = ''; updateQueue(); status.textContent = '队列和未入库草稿已清空，可以重新选择截图。';
   };
   stop.onclick = () => { paused = true; stop.disabled = true; status.textContent = '当前图片处理完成后暂停，已有结果会保留。'; };
-  const run = async failedOnly => {
+  const run = async (failedOnly, onlyIndex = null) => {
     if (busy || saving) return;
     const date = select('#batchDate').value, first = Number(select('#batchRound').value);
     if (!select('#batchDate').checkValidity() || !date || !Number.isInteger(first) || first < 1 || first + items.length - 1 > 10000) {
@@ -221,6 +228,7 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
       for (let index = 0; index < items.length; index++) {
         const item = items[index];
         if (paused) break;
+        if (onlyIndex != null && index !== onlyIndex) continue;
         if (item.state !== (failedOnly ? 'failed' : 'waiting')) continue;
         // Lock a file's match number on its first attempt, so retrying cannot shift a match.
         item.date ??= date; item.roundNumber ??= nextRound++;
@@ -234,12 +242,13 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
             item.uploadKey = uploaded.key;
           }
           item.state = 'recognizing'; item.message = '图片已压缩，每张约需 10–30 秒；请保留当前页面。'; updateQueue();
+          const aiImage = await ocrPayload(image); // 发给 AI 的图再压到 1280px，避免大图推理超时；存档仍用原 1600px
           let data;
           for (let attempt = 0; attempt < 2; attempt++) {
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 55000);
             try {
-              data = await api('admin/recognize', { method: 'POST', signal: controller.signal, body: JSON.stringify({ image, resolve: attempt > 0 || failedOnly }) });
+              data = await api('admin/recognize', { method: 'POST', signal: controller.signal, body: JSON.stringify({ image: aiImage, resolve: attempt > 0 || failedOnly || onlyIndex != null }) });
               if (attempt === 0 && !failedOnly && (data.warnings?.length || data.rows?.some(row => !row.nickname || !row.result || metrics.some(key => row[key] == null)))) {
                 item.message = '发现不确定内容，提醒一次：正在自动重识别、匹配历史并补全，无需手动修改。'; updateQueue();
                 continue;
@@ -279,7 +288,7 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
         } catch (error) {
           captureReview();
           item.state = 'failed';
-          item.message = (item.uploadKey ? '截图已留存，数据尚未确认入库；可重试，无需重新选图。' : '截图尚未保存。') + (error.name === 'AbortError' ? '等待识别超时，请稍后点击“仅重试失败图片”。' : error instanceof TypeError ? '网络连接失败，请检查网络后重试。' : error.message);
+          item.message = (item.uploadKey ? '截图已留存，数据尚未确认入库；无需重新选图。' : '截图尚未保存。') + (error.name === 'AbortError' ? '等待识别超时；也可以先把截图裁剪到单场比赛区域再重试。' : error instanceof TypeError ? '网络连接失败，请检查网络后重试。' : error.message) + '（重试：点本张的「重试这张 →」，或用顶部「仅重试失败图片」）';
           if ([401, 403, 429].includes(error.status)) paused = true;
         }
         renderReview(); updateQueue();
