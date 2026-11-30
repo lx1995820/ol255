@@ -247,9 +247,10 @@ function roundThumbCell(game) {
 
 function renderPublicGames() {
   select('#publicRecordCount').textContent = roundSummary().text;
-  const records = filteredGames('public', select('#publicSearch').value.trim());
-  const thumbCell = roundThumbCell;
-  select('#publicGameRows').innerHTML = pageSlice('public', records).map(game => `<tr>${gameCells(game)}${thumbCell(game)}</tr>`).join('')
+  // 表格内「按绰号筛选」为唯一筛选来源（与后台比赛记录一致），顶部查找框输入时同步到这里
+  const filterBox = select('#publicFilter');
+  const records = filteredGames('public', filterBox ? filterBox.value.trim() : '');
+  select('#publicGameRows').innerHTML = pageSlice('public', records).map(game => `<tr>${gameCells(game)}${roundThumbCell(game)}</tr>`).join('')
     || '<tr><td colspan="9" class="empty">暂无匹配比赛记录</td></tr>';
   renderPager('public', records.length, renderPublicGames);
 }
@@ -956,9 +957,13 @@ function initializePublic() {
   };
   select('#publicSearch').oninput = event => {
     lookup(event.target.value);
+    // 顶部查找框同时作为比赛记录筛选，输入时同步到表格内的筛选框，两处不会各说各话
+    const filterBox = select('#publicFilter');
+    if (filterBox) filterBox.value = event.target.value;
     gamePages.public = 1;
     renderPublicGames();
   };
+  select('#publicFilter').oninput = () => { gamePages.public = 1; renderPublicGames(); };
   select('#publicDateFilter').onchange = () => {
     select('#publicRoundFilter').value = '';
     gamePages.public = 1;
