@@ -9,7 +9,7 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
     <details class="avatar-fold">
       <summary><span class="avatar-fold-label">管理图库与待标注</span><span class="avatar-fold-meta">图库 <b id="foldLibraryCount">0</b> · 待标注 <b id="foldPendingCount">0</b></span></summary>
       <p class="field-help">AI 识别入库时会自动提取每场的 10 个头像并与图库比对：命中即在比赛记录挂上卡面名；未命中的进入下方「待标注」，填写卡面名后入库，下次自动识别。同一卡面在不同设备截图可能各成一条，均指向同一名字即可。</p>
-      <div class="avatar-toolbar"><input id="avatarSearch" class="search" placeholder="搜索卡面名或指纹…" autocomplete="off"><button type="button" class="ghost" id="avatarReload">刷新</button></div>
+      <div class="avatar-toolbar"><input id="avatarSearch" class="search" placeholder="搜索卡面名或指纹…" autocomplete="off"><button type="button" class="ghost" id="avatarReload">刷新</button><button type="button" class="ghost" id="acceptSuggestions" hidden>一键确认全部建议</button></div>
       <h3 class="avatar-sub">待标注（<span id="pendingCount">0</span>）</h3>
       <div id="avatarPending" class="avatar-grid"></div>
       <h3 class="avatar-sub">图库（<span id="libraryCount">0</span>）</h3>
@@ -49,10 +49,16 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
       <figure class="avatar-item pending" data-key="${escapeHtml(p.key)}">
         ${p.image ? `<img src="${p.image}" alt="待标注头像" loading="lazy">` : '<div class="avatar-noimg">无图</div>'}
         <figcaption>
-          <input class="avatar-name" placeholder="如：06姚明" maxlength="60" aria-label="卡面名">
-          <div class="avatar-ops"><button type="button" class="row-btn" data-label="${escapeHtml(p.key)}">入库</button><button type="button" class="row-btn" data-dismiss="${escapeHtml(p.key)}">忽略</button></div>
+          <input class="avatar-name" placeholder="如：06姚明" maxlength="60" aria-label="卡面名" value="${escapeHtml(p.suggest || '')}">
+          ${p.suggest ? `<small class="avatar-suggest">疑似「${escapeHtml(p.suggest)}」${p.distance != null ? `（差异 ${p.distance}）` : ''}，确认即入库</small>` : ''}
+          <div class="avatar-ops"><button type="button" class="row-btn" data-label="${escapeHtml(p.key)}">${p.suggest ? '确认' : '入库'}</button><button type="button" class="row-btn" data-dismiss="${escapeHtml(p.key)}">忽略</button></div>
         </figcaption>
       </figure>`).join('') || '<p class="empty">没有待标注的头像。</p>';
+    // 有建议时提供批量确认，26 个卡面名补完后自动率会明显上去
+    const suggestions = pending.filter(p => p.suggest);
+    const acceptAll = $('#acceptSuggestions');
+    acceptAll.hidden = !suggestions.length;
+    acceptAll.textContent = `一键确认全部建议（${suggestions.length}）`;
 
     root.querySelectorAll('[data-save]').forEach(btn => btn.onclick = async () => {
       const id = Number(btn.dataset.save);
@@ -109,6 +115,23 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
         status.textContent = e.message || '忽略失败，请重试。'; status.style.color = '#D92B2B';
       }
     });
+    acceptAll.onclick = async () => {
+      const targets = pending.filter(p => p.suggest);
+      if (!targets.length) return;
+      if (!confirm(`将按「疑似卡面」建议把 ${targets.length} 个待标注头像入库，之后识别到该头像会自动挂名（名字有误会可在图库里改，历史记录会一起改名）。继续？`)) return;
+      acceptAll.disabled = true;
+      let done = 0, backfilled = 0, failed = 0;
+      for (const item of targets) {
+        try {
+          const saved = await api('admin/avatar-label', { method: 'POST', body: JSON.stringify({ key: item.key, cardName: item.suggest, phash: item.phash, image: item.image }) });
+          done++; backfilled += saved?.backfilled || 0;
+          pending = pending.filter(p => p.key !== item.key);
+        } catch { failed++; }
+      }
+      status.textContent = `已按建议确认 ${done} 个卡面${failed ? `，${failed} 个失败可再点一次` : ''}${backfilled ? `，并顺带补齐 ${backfilled} 条历史场次的卡面` : ''}。`;
+      status.style.color = failed ? '#B4531F' : '';
+      await load(false);
+    };
   };
 
   const load = async (showMsg = true) => {

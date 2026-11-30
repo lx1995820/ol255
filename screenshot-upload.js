@@ -3,6 +3,13 @@ const select = selector => document.querySelector(selector);
 // 识别模型对图片体积敏感：>1MB 的图单次推理常超过 20s，会撞函数超时。
 // 1600px 宽 + JPEG 已足够看清红字小字（实测 1000px 即可正确识别），同时加速上传与识别。
 const maxImageLength = 1200000;
+// 图库摘要（只有卡面名 + 指纹，不含图片）：前端据此在本机搜索最佳对齐位置，只把 1 个指纹发给服务端。
+// 每轮识别开始时清空重取，这样后台刚标注的卡面能立刻生效。
+let avatarDigest = null;
+const loadAvatarDigest = async api => {
+  if (!avatarDigest) avatarDigest = await api('admin/avatars?digest=1').then(data => Array.isArray(data?.library) ? data.library : []).catch(() => []);
+  return avatarDigest;
+};
 const fileType = file => file.type || (/\.png$/i.test(file.name) ? 'image/png' : /\.jpe?g$/i.test(file.name) ? 'image/jpeg' : /\.webp$/i.test(file.name) ? 'image/webp' : '');
 
 export async function prepareImage(file) {
@@ -100,7 +107,16 @@ export async function recognizeScreenshot(api, rawImage, metrics) {
   const image = await ocrPayload(rawImage);
   let data;
   for (let attempt = 0; attempt < 2; attempt++) {
-    data = await api('admin/recognize', { method: 'POST', body: JSON.stringify({ image, resolve: attempt > 0 }) });
+    // Kimi 限流属可等待的瞬时问题：服务端是「Kimi 优先」，这里排队后自动重试，不打扰使用人
+    for (let wait = 0; ; wait++) {
+      try {
+        data = await api('admin/recognize', { method: 'POST', body: JSON.stringify({ image, resolve: attempt > 0 }) });
+        break;
+      } catch (error) {
+        if (error.status === 429 && wait < 2) { await new Promise(resolve => setTimeout(resolve, 8000)); continue; }
+        throw error;
+      }
+    }
     if (attempt === 0 && (data.warnings?.length || data.rows?.some(row => !row.nickname || !row.result || metrics.some(key => row[key] == null)))) continue;
     break;
   }
@@ -245,7 +261,7 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
     if (nextRound + items.filter(item => !item.roundNumber).length - 1 > 10000) {
       status.textContent = '待处理图片的场次将超过 10000，请减少图片数量或调整起始场次。'; return;
     }
-    captureReview(); busy = true; paused = false;
+    captureReview(); busy = true; paused = false; avatarDigest = null; // 每轮重新拉图库摘要
     try {
       for (let index = 0; index < items.length; index++) {
         const item = items[index];
@@ -270,7 +286,22 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
             const controller = new AbortController();
             const timeout = setTimeout(() => controller.abort(), 55000);
             try {
-              data = await api('admin/recognize', { method: 'POST', signal: controller.signal, body: JSON.stringify({ image: aiImage, resolve: attempt > 0 || failedOnly || onlyIndex != null }) });
+              let waits = 0;
+              for (;;) {
+                try {
+                  data = await api('admin/recognize', { method: 'POST', signal: controller.signal, body: JSON.stringify({ image: aiImage, resolve: attempt > 0 || failedOnly || onlyIndex != null }) });
+                  break;
+                } catch (error) {
+                  // Kimi 通道排队（429）时可以等：服务端已是「Kimi 优先」，这里自动等待重试，不让人手点「重试这张」
+                  if (error.status === 429 && waits < 2 && !controller.signal.aborted) {
+                    waits++;
+                    item.message = `Kimi 识别通道排队中，${waits * 8} 秒后自动重试（无需操作，草稿已保留）…`; updateQueue();
+                    await new Promise(resolve => setTimeout(resolve, 8000));
+                    continue;
+                  }
+                  throw error;
+                }
+              }
               if (attempt === 0 && !failedOnly && (data.warnings?.length || data.rows?.some(row => !row.nickname || !row.result || metrics.some(key => row[key] == null)))) {
                 item.message = '发现不确定内容，提醒一次：正在自动重识别、匹配历史并补全，无需手动修改。'; updateQueue();
                 continue;
@@ -295,12 +326,13 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
             item.message = `提取 ${item.rows.length} 条记录，正在自动入库。`;
             // Save each screenshot independently so one failure cannot block the batch.
             const rows = item.rows.map(row => Object.fromEntries(['date', 'roundNumber', 'nickname', ...metrics, 'result'].map(key => [key, row[key]])));
-            // 头像卡面候选：10 行记录时按行序配对（左队 5 + 右队 5），提取失败静默跳过不影响入库
+            // 头像卡面候选：10 行记录时按行序配对（左队 5 + 右队 5）。每张脸带一簇候选指纹，
+            // 服务端取与图库最接近且领先次佳的那个才自动挂名，其余进待标注等点名。提取失败不影响入库。
             let cards = [];
             if (rows.length === 10) {
               try {
-                const faces = await extractAvatars(item.file);
-                if (faces.length === 10) cards = faces.map((f, i) => ({ nickname: rows[i].nickname, phash: f.phash, crop: f.crop }));
+                const faces = await extractAvatars(item.file, await loadAvatarDigest(api));
+                cards = faces.map((face, i) => (face && rows[i] ? { nickname: rows[i].nickname, phash: face.phash, alts: face.alts, crop: face.crop } : null)).filter(Boolean);
               } catch { /* 头像提取失败不影响入库 */ }
             }
             const response = await api('admin/import', { method: 'POST', body: JSON.stringify({ rows, confirm: true, cards }) });
@@ -314,7 +346,7 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
               item.warnings = [...(item.warnings || []), `有 ${response.conflicts.length} 条未入库（${conflictText}${response.conflicts.length > 3 ? ' 等' : ''}）。若确属漏录，请在核对区改名后补录，否则可忽略。`];
             }
             item.state = 'saved';
-            item.message = `已入库 ${response.count} 条，跳过已有记录 ${response.skipped ?? 0} 条，当场截图已保存。${response.cardMatched ? `识别出 ${response.cardMatched} 个卡面。` : ''}${item.warnings.length ? '自动补全与匹配说明见下方，可在比赛列表修改。' : ''}`;
+            item.message = `已入库 ${response.count} 条，跳过已有记录 ${response.skipped ?? 0} 条，当场截图已保存。${response.cardMatched ? `自动挂卡面 ${response.cardMatched} 个` : ''}${response.cardSuggested ? `${response.cardMatched ? '，' : ''}待确认 ${response.cardSuggested} 个（后台卡面头像库已给出疑似卡面，点一下即认领）` : ''}${response.cardMatched || response.cardSuggested ? '。' : ''}${item.warnings.length ? '自动补全与匹配说明见下方，可在比赛列表修改。' : ''}`;
             item.rows = [];
             reviewConfirmed = false;
           }
