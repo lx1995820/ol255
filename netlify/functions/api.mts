@@ -3,7 +3,7 @@ import { verifyRequestOrigin } from '@netlify/identity';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { getDb } from '../../db/index.js';
-import { games, seasons, tournaments, nickAliases, avatars } from '../../db/schema.js';
+import { games, seasons, tournaments, nickAliases, avatars, appSettings } from '../../db/schema.js';
 
 import { aggregate, chinaDate } from '../../lib/statistics.js';
 import { getStore } from '@netlify/blobs';
@@ -168,26 +168,37 @@ function json(data: unknown, status = 200) {
 // 任一通道限流/报错立即降级到下一个，避免管理员上传时因单个服务抖动失败。
 type VisionChannel = { name: string; kind: 'openai' | 'anthropic'; base: string; key: string; models: string[]; maxTokens: number; temperature?: number };
 
-function visionChannels(): VisionChannel[] {
+// 运行时配置（app_settings 表）优先，环境变量兜底：后台改密钥立即生效，无需重新部署
+const SETTING_KEYS = ['KIMI_API_KEY', 'MOONSHOT_API_KEY', 'ZHIPU_API_KEY', 'KIMI_BASE_URL', 'KIMI_MODEL', 'MOONSHOT_BASE_URL', 'MOONSHOT_MODELS', 'ZHIPU_BASE_URL', 'ZHIPU_MODELS'] as const;
+const maskSecret = (value: string) => value.length <= 10 ? '***' : `${value.slice(0, 6)}***${value.slice(-4)}`;
+async function settingsMap(db: any): Promise<Map<string, string>> {
+  try {
+    const rows = await db.select().from(appSettings);
+    return new Map(rows.map((row: any) => [row.key as string, row.value as string]));
+  } catch { return new Map(); } // 表未迁移/异常时回落环境变量，不影响识别
+}
+
+function visionChannels(settings: Map<string, string>): VisionChannel[] {
   const list: VisionChannel[] = [];
+  const setting = (name: string) => (settings.get(name) ?? process.env[name] ?? '').trim();
   // 主力：Kimi Code 订阅（kimi-for-coding），识别准、无限流；额度耗尽时自动降级
-  const kimi = process.env.KIMI_API_KEY;
+  const kimi = setting('KIMI_API_KEY');
   if (kimi) list.push({
     name: 'kimi-code', kind: 'anthropic', key: kimi, maxTokens: 4000,
-    base: (process.env.KIMI_BASE_URL ?? 'https://api.kimi.com/coding').replace(/\/$/, ''),
-    models: [process.env.KIMI_MODEL ?? 'kimi-for-coding'],
+    base: (setting('KIMI_BASE_URL') || 'https://api.kimi.com/coding').replace(/\/$/, ''),
+    models: [setting('KIMI_MODEL') || 'kimi-for-coding'],
   });
-  const moonshot = process.env.MOONSHOT_API_KEY;
+  const moonshot = setting('MOONSHOT_API_KEY');
   if (moonshot) list.push({
     name: 'moonshot', kind: 'openai', key: moonshot, maxTokens: 3000, temperature: 0.6, // kimi-k3 仅接受 0.6
-    base: (process.env.MOONSHOT_BASE_URL ?? 'https://api.moonshot.cn/v1').replace(/\/$/, ''),
-    models: (process.env.MOONSHOT_MODELS ?? 'kimi-k3').split(',').map(s => s.trim()).filter(Boolean),
+    base: (setting('MOONSHOT_BASE_URL') || 'https://api.moonshot.cn/v1').replace(/\/$/, ''),
+    models: (setting('MOONSHOT_MODELS') || 'kimi-k3').split(',').map(s => s.trim()).filter(Boolean),
   });
-  const zhipu = process.env.ZHIPU_API_KEY;
+  const zhipu = setting('ZHIPU_API_KEY');
   if (zhipu) list.push({
     name: 'zhipu', kind: 'openai', key: zhipu, maxTokens: 1000, temperature: 0.1, // glm-4v-flash 上限 1024
-    base: (process.env.ZHIPU_BASE_URL ?? 'https://open.bigmodel.cn/api/paas/v4').replace(/\/$/, ''),
-    models: (process.env.ZHIPU_MODELS ?? 'glm-4v-flash').split(',').map(s => s.trim()).filter(Boolean),
+    base: (setting('ZHIPU_BASE_URL') || 'https://open.bigmodel.cn/api/paas/v4').replace(/\/$/, ''),
+    models: (setting('ZHIPU_MODELS') || 'glm-4v-flash').split(',').map(s => s.trim()).filter(Boolean),
   });
   return list;
 }
@@ -254,7 +265,7 @@ export default async (request: Request) => {
   const publicRead = (path === '/api/public' && request.method === 'GET') || imageRead || tournamentImageRead;
   const tournamentCollection = path === '/api/admin/tournaments';
   const tournamentMatch = path.match(/^\/api\/admin\/tournaments\/(\d+)$/);
-  const extra = ['/api/admin/upload', '/api/admin/recognize', '/api/admin/import', '/api/admin/seasons', '/api/admin/rename', '/api/admin/round-image', '/api/admin/tournament-image'].includes(path);
+  const extra = ['/api/admin/upload', '/api/admin/recognize', '/api/admin/import', '/api/admin/seasons', '/api/admin/rename', '/api/admin/round-image', '/api/admin/tournament-image', '/api/admin/settings'].includes(path);
   const avatarRoute = path === '/api/admin/avatars' || path === '/api/admin/avatar-label';
   const collection = path === '/api/admin/games';
   const match = path.match(/^\/api\/admin\/games\/(\d+)$/);
@@ -347,6 +358,16 @@ export default async (request: Request) => {
       if (!changed.length) return json({error:'赛事已被其他管理员修改或不存在，请重新加载后编辑'},409);
       return json({tournament:changed[0]},tournamentCollection?201:200);
     }
+    if (path === '/api/admin/settings' && request.method === 'GET') {
+      const rows = await db.select().from(appSettings).catch(() => [] as any[]);
+      const map = new Map(rows.map((row: any) => [row.key as string, row.value as string]));
+      return json({ settings: SETTING_KEYS.map(key => {
+        const dbValue = String(map.get(key) ?? '').trim();
+        const envValue = String(process.env[key] ?? '').trim();
+        const effective = dbValue || envValue;
+        return { key, value: effective ? maskSecret(effective) : '', source: dbValue ? 'db' : envValue ? 'env' : 'unset' };
+      }) });
+    }
     if (request.method === 'GET' && (publicRead || collection)) {
       await ensureCurrentSeason();
       const records = await db.select().from(games).orderBy(desc(games.date), sql`${games.roundNumber} DESC NULLS LAST`, desc(games.id));
@@ -432,8 +453,18 @@ export default async (request: Request) => {
       let body: any;
       try { body = JSON.parse(raw); } catch { return json({ error: '提交格式不正确' }, 400); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: '提交格式不正确' }, 400);
-      const fields = path.endsWith('/recognize') ? ['image', 'resolve'] : path.endsWith('/upload') ? ['image'] : path.endsWith('/seasons') ? ['name', 'confirm'] : path.endsWith('/rename') ? ['date', 'from', 'to', 'confirm', 'scope', 'tournamentId'] : path.endsWith('/round-image') ? ['date', 'roundNumber', 'image', 'thumb', 'remove'] : path.endsWith('/tournament-image') ? ['tournamentId', 'index', 'image', 'thumb', 'remove'] : ['rows', 'confirm', 'cards'];
+      const fields = path.endsWith('/recognize') ? ['image', 'resolve'] : path.endsWith('/upload') ? ['image'] : path.endsWith('/settings') ? ['key', 'value', 'confirm'] : path.endsWith('/seasons') ? ['name', 'confirm'] : path.endsWith('/rename') ? ['date', 'from', 'to', 'confirm', 'scope', 'tournamentId'] : path.endsWith('/round-image') ? ['date', 'roundNumber', 'image', 'thumb', 'remove'] : path.endsWith('/tournament-image') ? ['tournamentId', 'index', 'image', 'thumb', 'remove'] : ['rows', 'confirm', 'cards'];
       if (Object.keys(body).some(key => !fields.includes(key))) return json({ error: '提交包含不支持的字段' }, 400);
+      if (path.endsWith('/settings')) {
+        const key = String(body?.key ?? '');
+        if (!(SETTING_KEYS as readonly string[]).includes(key)) return json({ error: '不支持的配置项' }, 400);
+        if (typeof body?.value !== 'string' || !body.value.trim() || body.value.trim().length > 400) return json({ error: '请填写有效的配置值' }, 400);
+        const value = body.value.trim();
+        if (body.confirm !== true) return json({ preview: { key, value: maskSecret(value) }, hint: '确认真实写入请带 confirm:true' });
+        await db.insert(appSettings).values({ key, value, updatedAt: new Date() })
+          .onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } });
+        return json({ saved: true, key, value: maskSecret(value) });
+      }
       if (path.endsWith('/seasons')) {
         const date = chinaDate();
         if (typeof body?.name !== 'string' || !body.name.trim() || body.name.trim().length > 60 || body.confirm !== true) return json({ error: '请填写赛季名并确认保留历史、开启新赛季' }, 400);
@@ -560,7 +591,7 @@ export default async (request: Request) => {
         const history = await db.select().from(games).orderBy(desc(games.date), desc(games.id)).limit(5000);
         const known = [...new Set(history.map(row => row.nickname))].map(nickname => ({ nickname }));
         // 视觉识别走多通道自动降级：智谱免费模型优先（永久免费、不限量），失败切 Moonshot，再切 Kimi Code 订阅。
-        const channels = visionChannels();
+        const channels = visionChannels(await settingsMap(db));
         if (!channels.length) return json({ error: '识别服务未配置视觉模型密钥（ZHIPU_API_KEY / MOONSHOT_API_KEY / KIMI_API_KEY），请联系站点管理员。' }, 503);
         const imageMatch = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(body.image);
         if (!imageMatch) return json({ error: '仅支持 PNG、JPEG、WebP 图片' }, 400);

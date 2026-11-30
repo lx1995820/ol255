@@ -101,3 +101,10 @@ export const tournaments = pgTable('tournaments', {
   revision: integer('revision').notNull().default(1),
   createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
 }, table => [index('tournaments_date_idx').on(table.date)]);
+
+// 运行时配置：管理员可在线更新（如 AI 密钥），改完立即生效，无需重新部署
+export const appSettings = pgTable('app_settings', {
+  key: text('key').primaryKey(),
+  value: text('value').notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+});
