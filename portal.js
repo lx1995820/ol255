@@ -195,12 +195,20 @@ function filteredGames(prefix, query) {
 
 // ===== 比赛记录分页：默认每页 100 条，前端分页（数据已在内存，榜单统计不受影响）=====
 const PAGE_SIZE = 100;
+const SEARCH_PAGE_SIZE = 10; // 前台按绰号筛选时改为每页 10 条，避免单个选手的战绩把下方榜单顶太远
 const gamePages = { public: 1, admin: 1 };
+
+function pageSize(prefix) {
+  if (prefix !== 'public') return PAGE_SIZE;
+  const box = select('#publicFilter');
+  return box && box.value.trim() ? SEARCH_PAGE_SIZE : PAGE_SIZE;
+}
 
 function renderPager(prefix, total, rerender) {
   const box = select(`#${prefix}Pager`);
   if (!box) return;
-  const pages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const size = pageSize(prefix);
+  const pages = Math.max(1, Math.ceil(total / size));
   const cur = Math.min(Math.max(1, gamePages[prefix]), pages);
   gamePages[prefix] = cur;
   if (!total) { box.innerHTML = ''; return; }
@@ -226,10 +234,11 @@ function renderPager(prefix, total, rerender) {
 }
 
 function pageSlice(prefix, records) {
-  const pages = Math.max(1, Math.ceil(records.length / PAGE_SIZE));
+  const size = pageSize(prefix);
+  const pages = Math.max(1, Math.ceil(records.length / size));
   const cur = Math.min(Math.max(1, gamePages[prefix]), pages);
   gamePages[prefix] = cur;
-  return records.slice((cur - 1) * PAGE_SIZE, cur * PAGE_SIZE);
+  return records.slice((cur - 1) * size, cur * size);
 }
 
 function gameCells(game) {
