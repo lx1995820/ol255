@@ -407,14 +407,27 @@ export default async (request: Request) => {
           const library = [];
           for (const a of rows) library.push({ id: a.id, cardName: a.cardName, phash: a.phash, image: a.blobKey ? await uploads().get(a.blobKey).catch(() => null) : null });
           const listed = await uploads().list({ prefix: 'avatar-pending:' }).catch(() => ({ blobs: [] as { key: string }[] }));
+          // 已被忽略的头像（avatar-ignored:<hash>）不再出现在待标注队列
+          const ignoredList = await uploads().list({ prefix: 'avatar-ignored:' }).catch(() => ({ blobs: [] as { key: string }[] }));
+          const ignored = new Set((ignoredList.blobs || []).map((b: { key: string }) => b.key.slice('avatar-ignored:'.length)));
           const pending = [];
           for (const b of listed.blobs.slice(0, 80)) {
+            if (ignored.has(b.key.slice('avatar-pending:'.length))) continue;
             const got = await uploads().getWithMetadata(b.key).catch(() => null);
             pending.push({ key: b.key, phash: String(got?.metadata?.phash || b.key.split(':')[1] || ''), image: typeof got === 'object' && got ? (got as any).data ?? null : got });
           }
           return json({ library, pending });
         }
         if (request.method === 'DELETE' && !isLabel) {
+          // 忽略待标注项：删除 blob 并记入忽略名单，刷新或再次识别都不会再出现
+          const pendingKey = url.searchParams.get('pending');
+          if (pendingKey) {
+            if (!/^avatar-pending:[0-9a-f]{1,64}$/.test(pendingKey)) return json({ error: '待标注项无效' }, 400);
+            const hash = pendingKey.slice('avatar-pending:'.length);
+            await uploads().delete(pendingKey).catch(() => null);
+            await uploads().set('avatar-ignored:' + hash, 'ignored', { metadata: { at: new Date().toISOString() } }).catch(() => null);
+            return json({ dismissed: pendingKey });
+          }
           const id = Number(url.searchParams.get('id'));
           if (!Number.isSafeInteger(id) || id < 1) return json({ error: '编号无效' }, 400);
           const removed = await db.delete(avatars).where(eq(avatars.id, id)).returning();
@@ -750,7 +763,11 @@ export default async (request: Request) => {
               await db.update(games).set({ card: cardName }).where(and(eq(games.date, date), eq(games.roundNumber, roundNumber), eq(games.nickname, nick)));
               cardMatched++;
             } else if (typeof c.crop === 'string' && c.crop.length <= 30000 && /^data:image\/jpeg;base64,/.test(c.crop)) {
-              const pendKey = 'avatar-pending:' + (c.phash as string).slice(0, 24);
+              const hash24 = (c.phash as string).slice(0, 24);
+              const pendKey = 'avatar-pending:' + hash24;
+              // 管理员已忽略的头像（如频道水印图）不再入队
+              const ignoredMark = await uploads().get('avatar-ignored:' + hash24).catch(() => null);
+              if (ignoredMark) continue;
               const existing = await uploads().get(pendKey).catch(() => null);
               if (!existing) await uploads().set(pendKey, c.crop, { metadata: { phash: c.phash } }).catch(() => null);
             }

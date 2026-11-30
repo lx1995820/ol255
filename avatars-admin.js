@@ -95,11 +95,19 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
         await load(false);
       } catch (e) { status.textContent = e.message || '入库失败。'; status.style.color = '#D92B2B'; }
     });
-    root.querySelectorAll('[data-dismiss]').forEach(btn => btn.onclick = () => {
-      // 仅从视图忽略（保留在队列，刷新仍在）；真正清理可用删除图库方式或直接忽略不管
-      pending = pending.filter(p => p.key !== btn.dataset.dismiss);
-      render();
-      status.textContent = '已从列表隐藏（未删除，刷新后仍在队列中）。';
+    root.querySelectorAll('[data-dismiss]').forEach(btn => btn.onclick = async () => {
+      // 真正删除待标注项（服务端 blob），刷新后不会再冒出来
+      const key = btn.dataset.dismiss;
+      btn.disabled = true;
+      try {
+        await api(`admin/avatars?pending=${encodeURIComponent(key)}`, { method: 'DELETE' });
+        pending = pending.filter(p => p.key !== key);
+        render();
+        status.textContent = '已忽略该头像，不会再出现在待标注里。'; status.style.color = '';
+      } catch (e) {
+        btn.disabled = false;
+        status.textContent = e.message || '忽略失败，请重试。'; status.style.color = '#D92B2B';
+      }
     });
   };
 
