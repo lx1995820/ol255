@@ -172,11 +172,25 @@ type VisionChannel = { name: string; kind: 'openai' | 'anthropic'; base: string;
 const SETTING_KEYS = ['KIMI_API_KEY', 'MOONSHOT_API_KEY', 'ZHIPU_API_KEY', 'KIMI_BASE_URL', 'KIMI_MODEL', 'MOONSHOT_BASE_URL', 'MOONSHOT_MODELS', 'ZHIPU_BASE_URL', 'ZHIPU_MODELS'] as const;
 const maskSecret = (value: string) => value.length <= 10 ? '***' : `${value.slice(0, 6)}***${value.slice(-4)}`;
 async function settingsMap(db: any): Promise<Map<string, string>> {
-  try {
-    const rows = await db.select().from(appSettings);
-    return new Map(rows.map((row: any) => [row.key as string, row.value as string]));
-  } catch { return new Map(); } // 表未迁移/异常时回落环境变量，不影响识别
+  // 重试一次：冷启动时数据库连接偶发抖动，若直接回落环境变量可能用到已失效的旧密钥
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const rows = await db.select().from(appSettings);
+      return new Map(rows.map((row: any) => [row.key as string, row.value as string]));
+    } catch {
+      if (attempt === 0) await new Promise(r => setTimeout(r, 150));
+    }
+  }
+  return new Map(); // 仍失败才回落环境变量
 }
+
+// 通道健康缓存（同一函数实例内）：失效/限流的通道短暂跳过，避免每次请求都白等
+const channelDown = new Map<string, number>();
+const markChannelDown = (name: string, status?: number) => {
+  if (status === 401 || status === 403) channelDown.set(name, Date.now() + 30 * 60_000); // 密钥失效：30 分钟内不再试
+  else if (status === 429) channelDown.set(name, Date.now() + 2 * 60_000); // 限流：2 分钟内不再试
+};
+const channelIsDown = (name: string) => (channelDown.get(name) ?? 0) > Date.now();
 
 function visionChannels(settings: Map<string, string>): VisionChannel[] {
   const list: VisionChannel[] = [];
@@ -604,7 +618,8 @@ export default async (request: Request) => {
         let lastStatus: number | undefined;
         const tries: string[] = [];
         try {
-          outer: for (const ch of channels) {
+          const ordered = [...channels.filter(c => !channelIsDown(c.name)), ...channels.filter(c => channelIsDown(c.name))];
+          outer: for (const ch of ordered) {
             for (const model of ch.models) {
               for (let attempt = 0; attempt < 2; attempt++) {
                 try {
@@ -615,6 +630,7 @@ export default async (request: Request) => {
                   break outer;
                 } catch (e: any) {
                   lastStatus = typeof e?.status === 'number' ? e.status : lastStatus;
+                  markChannelDown(ch.name, typeof e?.status === 'number' ? e.status : undefined);
                   tries.push(`${ch.name}/${model}:${e?.status ?? e?.message ?? 'err'}`);
                   if (controller.signal.aborted) break outer;
                   if (e?.status === 429 && attempt === 0) { await new Promise(r => setTimeout(r, 1200)); continue; } // 限流退避重试一次
@@ -624,7 +640,11 @@ export default async (request: Request) => {
             }
           }
         } finally { clearTimeout(timer); }
-        if (!aiText) return json({ error: `识别服务暂时不可用（${tries.join('，')}），请稍后重试。` }, lastStatus === 429 ? 429 : 502);
+        if (!aiText) {
+          const allAuthFailed = channels.length > 0 && tries.length > 0 && tries.every(t => /:(401|403)$/.test(t));
+          const hint = allAuthFailed ? '所有视觉模型密钥均已失效，请联系管理员在后台更新密钥。' : '请稍后重试。';
+          return json({ error: `识别服务暂时不可用（${tries.join('，')}）。${hint}` }, lastStatus === 429 ? 429 : 502);
+        }
         if (truncated) return json({ error: '识别结果不完整，请裁剪至单场比赛数据区域后重试。' }, 422);
         let extracted: any;
         try { extracted = JSON.parse(aiText.slice(aiText.indexOf('{'), aiText.lastIndexOf('}') + 1)); } catch { return json({ error: '识别结果无法解析，请重试或换清晰图片' }, 422); }
