@@ -238,12 +238,17 @@ function gameCells(game) {
     <td class="${game.result === 'W' ? 'win' : 'loss'}">${game.result === 'W' ? '<span aria-hidden="true">✓</span> 胜' : '负'}</td>`;
 }
 
+// 当场截图缩略图（前台比赛记录与后台比赛记录共用）；点击放大由各自表格的点击委托处理
+function roundThumbCell(game) {
+  return hasRoundImage(game.date, game.roundNumber)
+    ? `<td><img class="round-thumb" loading="lazy" src="/api/round-image?date=${game.date}&round=${game.roundNumber}&size=thumb" data-full="/api/round-image?date=${game.date}&round=${game.roundNumber}&size=image" alt="查看当场截图"></td>`
+    : '<td class="no-thumb"></td>';
+}
+
 function renderPublicGames() {
   select('#publicRecordCount').textContent = roundSummary().text;
   const records = filteredGames('public', select('#publicSearch').value.trim());
-  const thumbCell = game => hasRoundImage(game.date, game.roundNumber)
-    ? `<td><img class="round-thumb" loading="lazy" src="/api/round-image?date=${game.date}&round=${game.roundNumber}&size=thumb" data-full="/api/round-image?date=${game.date}&round=${game.roundNumber}&size=image" alt="查看当场截图"></td>`
-    : '<td class="no-thumb"></td>';
+  const thumbCell = roundThumbCell;
   select('#publicGameRows').innerHTML = pageSlice('public', records).map(game => `<tr>${gameCells(game)}${thumbCell(game)}</tr>`).join('')
     || '<tr><td colspan="9" class="empty">暂无匹配比赛记录</td></tr>';
   renderPager('public', records.length, renderPublicGames);
@@ -466,9 +471,9 @@ function renderAdmin() {
   updateRoundChoices();
   const query = select('#filter').value.trim();
   const records = filteredGames('admin', query);
-  select('#gameRows').innerHTML = pageSlice('admin', records).map(game => `<tr>${gameCells(game)}
+  select('#gameRows').innerHTML = pageSlice('admin', records).map(game => `<tr>${gameCells(game)}${roundThumbCell(game)}
     <td><button class="row-btn" data-edit="${game.id}">编辑</button><button class="row-btn" data-delete="${game.id}">删除</button></td>
-  </tr>`).join('') || '<tr><td colspan="9" class="empty">暂无匹配记录</td></tr>';
+  </tr>`).join('') || '<tr><td colspan="10" class="empty">暂无匹配记录</td></tr>';
   renderPager('admin', records.length, renderAdmin);
   document.querySelectorAll('[data-edit]').forEach(button => {
     button.onclick = () => editGame(button.dataset.edit);
@@ -540,6 +545,11 @@ async function initializeAdmin() {
   loadTournaments = initializeTournamentAdmin(api, escapeHtml);
   initializeTeamSplitter(api, escapeHtml);
   initializeAvatarsAdmin(api, escapeHtml);
+  // 比赛记录里的当场截图：点击缩略图放大查看原图
+  select('#gameRows').addEventListener('click', event => {
+    const img = event.target.closest('.round-thumb');
+    if (img?.dataset.full) showImageOverlay(img.dataset.full, '当场比赛截图');
+  });
   select('#loginForm').onsubmit = async event => {
     event.preventDefault();
     const button = select('#loginSubmit');
