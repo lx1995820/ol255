@@ -6,13 +6,16 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
   const $ = s => root.querySelector(s);
   root.innerHTML = `
     <div class="card-title"><div><p class="eyebrow">AVATAR LIBRARY</p><h2>卡面头像库 <small>识别到的头像 → 卡面名映射（如 06姚明）</small></h2></div><span class="public-note">识别自动匹配 · 未识别的待你点名</span></div>
-    <p class="field-help">AI 识别入库时会自动提取每场的 10 个头像并与图库比对：命中即在比赛记录挂上卡面名；未命中的进入下方「待标注」，填写卡面名后入库，下次自动识别。同一卡面在不同设备截图可能各成一条，均指向同一名字即可。</p>
-    <div class="avatar-toolbar"><input id="avatarSearch" class="search" placeholder="搜索卡面名或指纹…" autocomplete="off"><button type="button" class="ghost" id="avatarReload">刷新</button></div>
-    <h3 class="avatar-sub">待标注（<span id="pendingCount">0</span>）</h3>
-    <div id="avatarPending" class="avatar-grid"></div>
-    <h3 class="avatar-sub">图库（<span id="libraryCount">0</span>）</h3>
-    <div id="avatarLibrary" class="avatar-grid"></div>
-    <p id="avatarStatus" class="field-help" role="status"></p>`;
+    <details class="avatar-fold">
+      <summary><span class="avatar-fold-label">管理图库与待标注</span><span class="avatar-fold-meta">图库 <b id="foldLibraryCount">0</b> · 待标注 <b id="foldPendingCount">0</b></span></summary>
+      <p class="field-help">AI 识别入库时会自动提取每场的 10 个头像并与图库比对：命中即在比赛记录挂上卡面名；未命中的进入下方「待标注」，填写卡面名后入库，下次自动识别。同一卡面在不同设备截图可能各成一条，均指向同一名字即可。</p>
+      <div class="avatar-toolbar"><input id="avatarSearch" class="search" placeholder="搜索卡面名或指纹…" autocomplete="off"><button type="button" class="ghost" id="avatarReload">刷新</button></div>
+      <h3 class="avatar-sub">待标注（<span id="pendingCount">0</span>）</h3>
+      <div id="avatarPending" class="avatar-grid"></div>
+      <h3 class="avatar-sub">图库（<span id="libraryCount">0</span>）</h3>
+      <div id="avatarLibrary" class="avatar-grid"></div>
+      <p id="avatarStatus" class="field-help" role="status"></p>
+    </details>`;
 
   let library = [], pending = [];
   const status = $('#avatarStatus');
@@ -23,6 +26,10 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
     const pen = pending.filter(p => !q || p.phash.includes(q));
     $('#libraryCount').textContent = library.length;
     $('#pendingCount').textContent = pending.length;
+    // 折叠状态下的摘要数量同步（卡片默认收起，先看数量再决定是否展开）
+    $('#foldLibraryCount').textContent = library.length;
+    $('#foldPendingCount').textContent = pending.length;
+    $('#foldPendingCount').style.color = pending.length ? '#B4531F' : '';
     // 同一卡面名（含不同皮肤/设备变体）归为一组展示
     const groups = new Map();
     lib.forEach(a => { if (!groups.has(a.cardName)) groups.set(a.cardName, []); groups.get(a.cardName).push(a); });
@@ -107,5 +114,11 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
 
   $('#avatarSearch').oninput = render;
   $('#avatarReload').onclick = () => load().catch(e => { status.textContent = e.message; });
-  load().catch(e => { status.textContent = e.message || '头像库加载失败。'; });
+  // 加载失败时自动展开，避免错误提示藏在折叠区里看不到
+  load().catch(e => {
+    status.textContent = e.message || '头像库加载失败。';
+    status.style.color = '#D92B2B';
+    const fold = root.querySelector('.avatar-fold');
+    if (fold) fold.open = true;
+  });
 }
