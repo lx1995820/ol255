@@ -8,7 +8,7 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
     <div class="card-title"><div><p class="eyebrow">AVATAR LIBRARY</p><h2>卡面头像库 <small>识别到的头像 → 卡面名映射（如 06姚明）</small></h2></div><span class="public-note">识别自动匹配 · 未识别的待你点名</span></div>
     <details class="avatar-fold">
       <summary><span class="avatar-fold-label">管理图库与待标注</span><span class="avatar-fold-meta">图库 <b id="foldLibraryCount">0</b> · 待标注 <b id="foldPendingCount">0</b></span></summary>
-      <p class="field-help">AI 识别入库时会自动提取每场的 10 个头像并与图库比对：命中即在比赛记录挂上卡面名；未命中的进入下方「待标注」，填写卡面名后入库，下次自动识别。同一卡面在不同设备截图可能各成一条，均指向同一名字即可。</p>
+      <p class="field-help">AI 识别入库时会自动提取每场的 10 个头像并与图库比对：命中即在比赛记录挂上卡面名；未命中的进入下方「待标注」，填写卡面名后入库，下次自动识别。同一卡面在不同设备截图可能各成一条，均指向同一名字即可。与图库足够相似（差异 ≤55）的待标注头像会在每次匹配时按疑似卡面自动确认入库，不用反复点名；认错了在图库改名即可，历史记录会一起改。</p>
       <div class="avatar-auto-bar">
         <label class="inline-check"><input type="checkbox" id="autoMatchToggle"> 每小时自动匹配</label>
         <button type="button" class="ghost" id="autoMatchNow">立即匹配一次</button>
@@ -159,7 +159,8 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
     if (!last?.at) return '还没有运行记录';
     const d = new Date(last.at);
     const when = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-    return `上次 ${when}（${last.source === 'manual' ? '手动' : '自动'}）· 图库 ${last.librarySize ?? 0} · 指纹 ${last.poolSize ?? 0} · 补齐 ${last.updated ?? 0} 条`;
+    const autoConfirmed = last.autoConfirmed ? ` · 自动确认 ${last.autoConfirmed} 个相似头像` : '';
+    return `上次 ${when}（${last.source === 'manual' ? '手动' : '自动'}）· 图库 ${last.librarySize ?? 0} · 指纹 ${last.poolSize ?? 0} · 补齐 ${last.updated ?? 0} 条${autoConfirmed}`;
   };
   const loadAutoMatch = async () => {
     const data = await api('admin/settings');
@@ -178,11 +179,11 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
   };
   nowBtn.onclick = async () => {
     nowBtn.disabled = true;
-    note.textContent = '正在用整份图库重算全部已存指纹…';
+    note.textContent = '正在自动确认相似头像并重算全部已存指纹…';
     try {
       const r = await api('admin/avatar-match', { method: 'POST', body: JSON.stringify({ confirm: true }) });
-      note.textContent = `本次补齐 ${r.updated} 条卡面（图库 ${r.librarySize} · 指纹 ${r.poolSize}）。`;
-      if (r.updated) await load(false);
+      note.textContent = `${r.autoConfirmed ? `自动确认 ${r.autoConfirmed} 个相似头像（${(r.confirmedNames || []).slice(0, 6).join('、')}${(r.confirmedNames || []).length > 6 ? ' 等' : ''}），` : ''}本次补齐 ${r.updated} 条卡面（图库 ${r.librarySize} · 指纹 ${r.poolSize}）。`;
+      if (r.updated || r.autoConfirmed) await load(false);
     } catch (e) { note.textContent = e.message || '匹配失败，请重试。'; }
     finally { nowBtn.disabled = false; }
   };

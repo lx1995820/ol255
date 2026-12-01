@@ -1,5 +1,5 @@
 // 球员卡面头像：感知哈希（dHash）匹配与历史回填。服务端 api 与每小时定时任务共用。
-import { inArray, isNotNull } from 'drizzle-orm';
+import { eq, inArray, isNotNull } from 'drizzle-orm';
 import { avatars, games } from '../db/schema.js';
 
 // 客户端裁切并计算 dHash（64 位十六进制 = 256bit），服务端只比较哈希、不做图像处理
@@ -71,4 +71,40 @@ export async function backfillCards(db: any): Promise<BackfillResult> {
     }
     return { updated, librarySize: library.length, poolSize: rows.length };
   } catch { return { updated: 0, librarySize: 0, poolSize: 0 }; }
+}
+
+// 待标注自动确认：距离 ≤55（比「疑似线」60 严一档）且有疑似卡面的，基本是已标注卡面的新变体
+//（同一球员不同截图/皮肤的同款脸），自动按疑似名入库，省得管理员对同一张脸反复点名。
+// 仍有疑问（>55 或无疑似）的留在待标注等人工。认错了也能在图库改名纠正，历史记录会一起改。
+export const AUTO_CONFIRM_DISTANCE = 55;
+export type AutoConfirmResult = { confirmed: number; names: string[]; pendingLeft: number };
+export async function autoConfirmPending(db: any, store: any): Promise<AutoConfirmResult> {
+  try {
+    const { blobs } = await store.list({ prefix: 'avatar-pending:' });
+    let confirmed = 0;
+    const names: string[] = [];
+    for (const blob of blobs) {
+      const item = await store.getWithMetadata(blob.key).catch(() => null);
+      const metadata = (item as any)?.metadata ?? {};
+      const data = (item as any)?.data;
+      const suggest = typeof metadata.suggest === 'string' ? metadata.suggest.trim() : '';
+      const phash = typeof metadata.phash === 'string' ? metadata.phash : '';
+      const distance = Number(metadata.distance);
+      if (!suggest || suggest.length > 60 || !validPhash(phash) || !(distance >= 0 && distance <= AUTO_CONFIRM_DISTANCE)) continue;
+      // 幂等：同一指纹已在图库就只改名/补图，不重复建行
+      const dup = await db.select().from(avatars).where(eq(avatars.phash, phash)).catch(() => []);
+      let blobKey = dup[0]?.blobKey ?? null;
+      if (!blobKey && typeof data === 'string' && data.length <= 40000 && /^data:image\//.test(data)) {
+        blobKey = 'avatar-lib:' + phash.slice(0, 24) + ':' + Date.now();
+        await store.set(blobKey, data).catch(() => { blobKey = null; });
+      }
+      if (dup.length) await db.update(avatars).set({ cardName: suggest, blobKey }).where(eq(avatars.id, dup[0].id));
+      else await db.insert(avatars).values({ cardName: suggest, phash, blobKey });
+      await store.delete(blob.key).catch(() => null);
+      confirmed++;
+      if (!names.includes(suggest)) names.push(suggest);
+    }
+    const rest = await store.list({ prefix: 'avatar-pending:' }).catch(() => ({ blobs: [] }));
+    return { confirmed, names, pendingLeft: rest.blobs.length };
+  } catch { return { confirmed: 0, names: [], pendingLeft: -1 }; }
 }

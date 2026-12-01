@@ -11,7 +11,7 @@ import { createHash } from 'node:crypto';
 import { archiveCompletedMonths } from '../../lib/honors.js';
 import { ensureCurrentSeason } from '../../lib/seasons.js';
 import { sealEnabled, sealPayload } from '../../lib/seal.js';
-import { backfillCards, matchAvatarDetailed, validPhash } from '../../lib/avatar-match.js';
+import { autoConfirmPending, backfillCards, matchAvatarDetailed, validPhash } from '../../lib/avatar-match.js';
 
 // ===== 自建管理员认证（替代 Netlify Identity，迁移到任何平台均可用）=====
 // 环境变量 ADMIN_ACCOUNTS：JSON，键=邮箱、值=密码，如 {"a@qq.com":"pwd1","b@qq.com":"pwd2"}
@@ -527,15 +527,16 @@ export default async (request: Request) => {
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: '提交格式不正确' }, 400);
       const fields = path.endsWith('/recognize') ? ['image', 'resolve'] : path.endsWith('/upload') ? ['image'] : path.endsWith('/settings') ? ['key', 'value', 'confirm'] : path.endsWith('/seasons') ? ['name', 'confirm'] : path.endsWith('/rename') ? ['date', 'from', 'to', 'confirm', 'scope', 'tournamentId'] : path.endsWith('/round-image') ? ['date', 'roundNumber', 'image', 'thumb', 'remove'] : path.endsWith('/tournament-image') ? ['tournamentId', 'index', 'image', 'thumb', 'remove'] : path.endsWith('/avatar-match') ? ['confirm'] : ['rows', 'confirm', 'cards'];
       if (Object.keys(body).some(key => !fields.includes(key))) return json({ error: '提交包含不支持的字段' }, 400);
-      // 手动触发卡面指纹匹配：立即用整份图库重算全部已存指纹（与每小时定时任务同一逻辑）
+      // 手动触发卡面指纹匹配：先把待标注里与图库足够相似的自动确认入库，再重算全部已存指纹（与每小时定时任务同一逻辑）
       if (path.endsWith('/avatar-match')) {
         if (body.confirm !== true) return json({ error: '请确认执行' }, 400);
+        const confirmed = await autoConfirmPending(db, uploads());
         const result = await backfillCards(db);
-        const last = { at: new Date().toISOString(), source: 'manual', ...result };
+        const last = { at: new Date().toISOString(), source: 'manual', ...result, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, pendingLeft: confirmed.pendingLeft };
         await db.insert(appSettings).values({ key: 'avatar_auto_match_last', value: JSON.stringify(last), updatedAt: new Date() })
           .onConflictDoUpdate({ target: appSettings.key, set: { value: JSON.stringify(last), updatedAt: new Date() } })
           .catch(() => null);
-        return json({ ok: true, ...result, at: last.at });
+        return json({ ok: true, ...result, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, pendingLeft: confirmed.pendingLeft, at: last.at });
       }
       if (path.endsWith('/settings')) {
         const key = String(body?.key ?? '');
