@@ -25,6 +25,30 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
   let library = [], pending = [];
   const status = $('#avatarStatus');
 
+  // 轻量同步：只更新计数与「一键确认」按钮，不动 DOM 列表（全量 render 会清掉管理员正在填写的输入框）
+  const syncCounts = () => {
+    $('#libraryCount').textContent = library.length;
+    $('#pendingCount').textContent = pending.length;
+    $('#foldLibraryCount').textContent = library.length;
+    $('#foldPendingCount').textContent = pending.length;
+    $('#foldPendingCount').style.color = pending.length ? '#B4531F' : '';
+    const suggestions = pending.filter(p => p.suggest);
+    const acceptAll = $('#acceptSuggestions');
+    acceptAll.hidden = !suggestions.length;
+    acceptAll.textContent = `一键确认全部建议（${suggestions.length}）`;
+  };
+  // 入库/忽略后立刻把那一项从界面拿掉，并更新计数；图库区与全量一致性交给静默同步兜底
+  const removePendingItem = key => {
+    root.querySelector(`[data-key="${CSS.escape(key)}"]`)?.remove();
+    if (!root.querySelector('#avatarPending .avatar-item')) $('#avatarPending').innerHTML = '<p class="empty">没有待标注的头像。</p>';
+  };
+  // 连续标注时每次操作都重置计时，停下 4 秒后才静默拉一次真实数据，避免打断输入
+  let syncTimer = null;
+  const scheduleSync = () => {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => load(false).catch(() => {}), 4000);
+  };
+
   const render = () => {
     const q = $('#avatarSearch').value.trim().toLowerCase();
     const lib = library.filter(a => !q || a.cardName.toLowerCase().includes(q) || a.phash.includes(q));
@@ -75,8 +99,10 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
         const saved = await api('admin/avatars', { method: 'PUT', body: JSON.stringify({ id, cardName }) });
         const item = library.find(a => a.id === id);
         if (item) item.cardName = cardName;
+        // 不全量 render（会清掉待标注区正在填写的输入框），分组标题随静默同步更新
         status.textContent = `已保存：指纹 …${library.find(a => a.id === id)?.phash.slice(-8) || ''} → 「${cardName}」，历史记录已同步改名${saved?.backfilled ? `，并补齐 ${saved.backfilled} 条卡面` : ''}。`;
         status.style.color = '';
+        scheduleSync();
       } catch (e) { status.textContent = e.message || '保存失败，请重试。'; status.style.color = '#D92B2B'; }
       finally { btn.disabled = false; }
     });
@@ -99,12 +125,20 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
       if (!cardName) { status.textContent = '请先填写卡面名（如：06姚明）。'; status.style.color = '#D92B2B'; return; }
       const item = pending.find(p => p.key === key);
       btn.disabled = true;
+      btn.textContent = '入库中…';
       try {
         const saved = await api('admin/avatar-label', { method: 'POST', body: JSON.stringify({ key, cardName, phash: item?.phash, image: item?.image }) });
+        // 乐观更新：立刻从待标注移除该项并更新计数，图库区交给静默同步；不打断正在填写的其它输入框
         pending = pending.filter(p => p.key !== key);
+        if (saved?.saved) library = [...library, { id: saved.saved.id, cardName: saved.saved.cardName, phash: saved.saved.phash, image: item?.image || null }];
+        removePendingItem(key);
+        syncCounts();
         status.textContent = `已入库：「${cardName}」，之后识别到该头像自动挂名。${saved?.backfilled ? `已顺带补齐 ${saved.backfilled} 条历史场次的卡面。` : ''}`; status.style.color = '';
-        await load(false);
-      } catch (e) { status.textContent = e.message || '入库失败。'; status.style.color = '#D92B2B'; }
+        scheduleSync();
+      } catch (e) {
+        status.textContent = e.message || '入库失败。'; status.style.color = '#D92B2B';
+        btn.disabled = false; btn.textContent = item?.suggest ? '确认' : '入库';
+      }
     });
     root.querySelectorAll('[data-dismiss]').forEach(btn => btn.onclick = async () => {
       // 真正删除待标注项（服务端 blob），刷新后不会再冒出来
@@ -113,8 +147,10 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
       try {
         await api(`admin/avatars?pending=${encodeURIComponent(key)}`, { method: 'DELETE' });
         pending = pending.filter(p => p.key !== key);
-        render();
+        removePendingItem(key);
+        syncCounts();
         status.textContent = '已忽略该头像，不会再出现在待标注里。'; status.style.color = '';
+        scheduleSync();
       } catch (e) {
         btn.disabled = false;
         status.textContent = e.message || '忽略失败，请重试。'; status.style.color = '#D92B2B';
@@ -130,12 +166,18 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
         try {
           const saved = await api('admin/avatar-label', { method: 'POST', body: JSON.stringify({ key: item.key, cardName: item.suggest, phash: item.phash, image: item.image }) });
           done++; backfilled += saved?.backfilled || 0;
+          // 每确认一个就立刻从待标注消失，进度肉眼可见
           pending = pending.filter(p => p.key !== item.key);
+          if (saved?.saved) library = [...library, { id: saved.saved.id, cardName: saved.saved.cardName, phash: saved.saved.phash, image: item.image || null }];
+          removePendingItem(item.key);
+          syncCounts();
+          status.textContent = `正在确认 ${done}/${targets.length}：「${item.suggest}」…`;
         } catch { failed++; }
       }
       status.textContent = `已按建议确认 ${done} 个卡面${failed ? `，${failed} 个失败可再点一次` : ''}${backfilled ? `，并顺带补齐 ${backfilled} 条历史场次的卡面` : ''}。`;
       status.style.color = failed ? '#B4531F' : '';
-      await load(false);
+      acceptAll.disabled = false;
+      scheduleSync();
     };
   };
 
