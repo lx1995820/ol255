@@ -305,13 +305,20 @@ export default async (request: Request) => {
       return json({ token: signAdminToken(email), email });
     }
     const uploads = () => getStore('court-pulse-screenshots');
+    // 图片读取走强一致：默认（最终一致）模式在刚写入的键上会读到空，前台表现为「图刚传上去偶发 404、刷新又好」
+    const readImageBlob = async (key: string) => {
+      const strong = await uploads().get(key, { consistency: 'strong' }).catch(() => null);
+      if (typeof strong === 'string') return strong;
+      const retry = await uploads().get(key).catch(() => null);
+      return typeof retry === 'string' ? retry : null;
+    };
     // 公开读：按场次取截图（键为确定性 round-{size}:{date}:{round}，天然去重）；直接返回图片二进制，可走 CDN 缓存
     if (imageRead) {
       const date = url.searchParams.get('date') ?? '';
       const round = Number(url.searchParams.get('round'));
       const size = url.searchParams.get('size') === 'image' ? 'image' : 'thumb';
       if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !Number.isSafeInteger(round) || round < 1 || round > 10000) return json({ error: '参数无效' }, 400);
-      const stored = await uploads().get(`round-${size}:${date}:${round}`);
+      const stored = await readImageBlob(`round-${size}:${date}:${round}`);
       if (typeof stored !== 'string') return json({ error: '暂无截图' }, 404);
       const matched = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(stored);
       if (!matched) return json({ error: '截图数据异常' }, 500);
@@ -323,7 +330,7 @@ export default async (request: Request) => {
       const index = Number(url.searchParams.get('index'));
       const size = url.searchParams.get('size') === 'image' ? 'image' : 'thumb';
       if (!Number.isSafeInteger(id) || id < 1 || !Number.isSafeInteger(index) || index < 1 || index > 50) return json({ error: '参数无效' }, 400);
-      const stored = await uploads().get(`tournament-${size}:${id}:${index}`);
+      const stored = await readImageBlob(`tournament-${size}:${id}:${index}`);
       if (typeof stored !== 'string') return json({ error: '暂无图片' }, 404);
       const matched = /^data:(image\/(?:jpeg|png|webp));base64,(.+)$/.exec(stored);
       if (!matched) return json({ error: '图片数据异常' }, 500);
