@@ -40597,6 +40597,965 @@
       "createdAt": "2026-11-24T03:48:31.445Z"
     },
     {
+      "id": "14",
+      "name": "第一届小凯杯",
+      "date": "2026-11-04",
+      "status": "completed",
+      "podium": [
+        [
+          "200204061",
+          "蛋面",
+          "13",
+          "山王",
+          "淡然"
+        ],
+        [
+          "SharkONeal34",
+          "Henry",
+          "我的生命像一首歌",
+          "伟伦森",
+          "超级奈斯"
+        ],
+        [
+          "额勒爷",
+          "战火",
+          "Gilding | 天将明",
+          "收徒",
+          "底角"
+        ],
+        [
+          "勇士23号",
+          "糊糊辣",
+          "布呐呐",
+          "老胡"
+        ]
+      ],
+      "mvp": "200204061",
+      "records": [
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 14,
+          "reb": 3,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "勇士23号",
+          "roundNumber": 1
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 2,
+          "reb": 2,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "糊糊辣",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 10,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "淡然",
+          "roundNumber": 1
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 7,
+          "reb": 3,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "布呐呐",
+          "roundNumber": 1
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 3,
+          "reb": 4,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "老胡",
+          "roundNumber": 1
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 10,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "额勒爷",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "收徒",
+          "roundNumber": 1
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 4,
+          "reb": 2,
+          "stl": 3,
+          "card": null,
+          "result": "L",
+          "nickname": "Gilding | 天将明",
+          "roundNumber": 1
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 3,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "昭惠灵显王杨戬",
+          "roundNumber": 1
+        },
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 5,
+          "reb": 3,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "战火",
+          "roundNumber": 1
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 7,
+          "reb": 11,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 2
+        },
+        {
+          "ast": 7,
+          "blk": 0,
+          "pts": 11,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "额勒爷",
+          "roundNumber": 2
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 11,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "Gilding | 天将明",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "昭惠灵显王杨戬",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 3,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "收徒",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 8,
+          "reb": 6,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "老胡",
+          "roundNumber": 2
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 8,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "勇士23号",
+          "roundNumber": 2
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 2,
+          "reb": 3,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "糊糊辣",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 1,
+          "pts": 10,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "淡然",
+          "roundNumber": 2
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "布呐呐",
+          "roundNumber": 2
+        },
+        {
+          "ast": 7,
+          "blk": 0,
+          "pts": 11,
+          "reb": 3,
+          "stl": 4,
+          "card": null,
+          "result": "W",
+          "nickname": "额勒爷",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "收徒",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 9,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "Gilding | 天将明",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 11,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "昭惠灵显王杨戬",
+          "roundNumber": 3
+        },
+        {
+          "ast": 3,
+          "blk": 1,
+          "pts": 7,
+          "reb": 4,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 16,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "勇士23号",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 2,
+          "stl": 4,
+          "card": null,
+          "result": "L",
+          "nickname": "糊糊辣",
+          "roundNumber": 3
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 13,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "淡然",
+          "roundNumber": 3
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 0,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "布呐呐",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 1,
+          "pts": 4,
+          "reb": 7,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "老胡",
+          "roundNumber": 3
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 9,
+          "reb": 8,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "SharkONeal34",
+          "roundNumber": 4
+        },
+        {
+          "ast": 7,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "Henry",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 16,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "我的生命像一首歌",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 11,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "伟伦森",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 1,
+          "pts": 0,
+          "reb": 4,
+          "stl": 4,
+          "card": null,
+          "result": "W",
+          "nickname": "超级奈斯",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 3,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "战火",
+          "roundNumber": 4
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 24,
+          "reb": 1,
+          "stl": 3,
+          "card": null,
+          "result": "L",
+          "nickname": "额勒爷",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 1,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "Gilding | 天将明",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 4,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "底角",
+          "roundNumber": 4
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "收徒",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 3,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 5
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 18,
+          "reb": 1,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "额勒爷",
+          "roundNumber": 5
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 9,
+          "reb": 2,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "Gilding | 天将明",
+          "roundNumber": 5
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 10,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "底角",
+          "roundNumber": 5
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 2,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "收徒",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 13,
+          "reb": 4,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "SharkONeal34",
+          "roundNumber": 5
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 9,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "Henry",
+          "roundNumber": 5
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 2,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "我的生命像一首歌",
+          "roundNumber": 5
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 4,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "伟伦森",
+          "roundNumber": 5
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 0,
+          "reb": 3,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "超级奈斯",
+          "roundNumber": 5
+        },
+        {
+          "ast": 1,
+          "blk": 2,
+          "pts": 16,
+          "reb": 3,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "SharkONeal34",
+          "roundNumber": 6
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "Henry",
+          "roundNumber": 6
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 7,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "我的生命像一首歌",
+          "roundNumber": 6
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 7,
+          "reb": 3,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "伟伦森",
+          "roundNumber": 6
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 3,
+          "reb": 6,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "超级奈斯",
+          "roundNumber": 6
+        },
+        {
+          "ast": 1,
+          "blk": 2,
+          "pts": 3,
+          "reb": 5,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "战火",
+          "roundNumber": 6
+        },
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 18,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "额勒爷",
+          "roundNumber": 6
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 3,
+          "reb": 2,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "Gilding | 天将明",
+          "roundNumber": 6
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 5,
+          "reb": 4,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "底角",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 7,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "收徒",
+          "roundNumber": 6
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 3,
+          "reb": 4,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "蛋面",
+          "roundNumber": 7
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 18,
+          "reb": 0,
+          "stl": 4,
+          "card": null,
+          "result": "W",
+          "nickname": "200204061",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "山王",
+          "roundNumber": 7
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 3,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "13",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 5,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "淡然",
+          "roundNumber": 7
+        },
+        {
+          "ast": 4,
+          "blk": 1,
+          "pts": 4,
+          "reb": 4,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "SharkONeal34",
+          "roundNumber": 7
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 11,
+          "reb": 1,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "Henry",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 12,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "我的生命像一首歌",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 4,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "伟伦森",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 1,
+          "pts": 0,
+          "reb": 5,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "超级奈斯",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "蛋面",
+          "roundNumber": 8
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 20,
+          "reb": 1,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "200204061",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "山王",
+          "roundNumber": 8
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 4,
+          "reb": 4,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "13",
+          "roundNumber": 8
+        },
+        {
+          "ast": 2,
+          "blk": 2,
+          "pts": 0,
+          "reb": 3,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "淡然",
+          "roundNumber": 8
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 12,
+          "reb": 5,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "SharkONeal34",
+          "roundNumber": 8
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 3,
+          "card": null,
+          "result": "L",
+          "nickname": "Henry",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "我的生命像一首歌",
+          "roundNumber": 8
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 2,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "伟伦森",
+          "roundNumber": 8
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 3,
+          "reb": 3,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "超级奈斯",
+          "roundNumber": 8
+        }
+      ],
+      "bracket": {
+        "rounds": [
+          {
+            "name": "第一轮 · 三局两胜",
+            "matches": [
+              {
+                "a": "日落大道",
+                "b": "Answer、Ball",
+                "aScore": 1,
+                "bScore": 2,
+                "winner": "Answer、Ball"
+              }
+            ]
+          },
+          {
+            "name": "第二轮 · 三局两胜",
+            "matches": [
+              {
+                "a": "Answer、Ball",
+                "b": "Ans龙争虎斗",
+                "aScore": 1,
+                "bScore": 2,
+                "winner": "Ans龙争虎斗"
+              }
+            ]
+          },
+          {
+            "name": "决胜轮 · 三局两胜",
+            "matches": [
+              {
+                "a": "Ans龙争虎斗",
+                "b": "就是D",
+                "aScore": 0,
+                "bScore": 2,
+                "winner": "就是D"
+              }
+            ]
+          }
+        ]
+      },
+      "revision": 1
+    },
+    {
       "id": 1,
       "name": "第一届收徒杯",
       "date": "2026-10-30",
@@ -41944,6 +42903,38 @@
     {
       "tournamentId": 9,
       "index": 9
+    },
+    {
+      "tournamentId": 14,
+      "index": 1
+    },
+    {
+      "tournamentId": 14,
+      "index": 2
+    },
+    {
+      "tournamentId": 14,
+      "index": 3
+    },
+    {
+      "tournamentId": 14,
+      "index": 4
+    },
+    {
+      "tournamentId": 14,
+      "index": 5
+    },
+    {
+      "tournamentId": 14,
+      "index": 6
+    },
+    {
+      "tournamentId": 14,
+      "index": 7
+    },
+    {
+      "tournamentId": 14,
+      "index": 8
     }
   ]
 }
