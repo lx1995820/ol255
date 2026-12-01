@@ -19,7 +19,7 @@ export default async () => {
     const store = getStore('court-pulse-screenshots');
     const confirmed = await autoConfirmPending(db, store);
     const result = await backfillCards(db);
-    const last = { at: new Date().toISOString(), source: 'auto', ...result, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, pendingLeft: confirmed.pendingLeft };
+    const last = { at: new Date().toISOString(), source: 'auto', ...result, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, pendingLeft: confirmed.pendingLeft, rescored: confirmed.rescored };
     await db.insert(appSettings).values({ key: 'avatar_auto_match_last', value: JSON.stringify(last), updatedAt: new Date() })
       .onConflictDoUpdate({ target: appSettings.key, set: { value: JSON.stringify(last), updatedAt: new Date() } })
       .catch(() => null);

@@ -73,24 +73,68 @@ export async function backfillCards(db: any): Promise<BackfillResult> {
   } catch { return { updated: 0, librarySize: 0, poolSize: 0 }; }
 }
 
-// 待标注自动确认：距离 ≤55（比「疑似线」60 严一档）且有疑似卡面的，基本是已标注卡面的新变体
-//（同一球员不同截图/皮肤的同款脸），自动按疑似名入库，省得管理员对同一张脸反复点名。
-// 仍有疑问（>55 或无疑似）的留在待标注等人工。认错了也能在图库改名纠正，历史记录会一起改。
-export const AUTO_CONFIRM_DISTANCE = 55;
-export type AutoConfirmResult = { confirmed: number; names: string[]; pendingLeft: number };
+// 待标注自动确认：判据不是「距离够近」一条，而是「够近」或「够决断」二者其一。
+// dHash 对裁切位移/缩放极敏感（同一张脸偏 2px，距离就从 31 跳到 58），所以同一球员的不同截图
+// 落在 46~70 很常见；此时只要最像的卡面大幅领先第二名，照样能放心确认。
+// 领先幅度不够的（塔图姆/碎骨机/艾萨克这类撞脸组）留在待标注，交人工点一次。
+export const AUTO_CONFIRM_NEAR = 45;        // 近距离：与识别阈值一致
+export const AUTO_CONFIRM_NEAR_MARGIN = 12;
+export const AUTO_CONFIRM_FAR = 70;         // 远距离：必须领先够多才认
+export const AUTO_CONFIRM_FAR_MARGIN = 25;
+export const isDecisive = (distance: number, margin: number) =>
+  (distance <= AUTO_CONFIRM_NEAR && margin >= AUTO_CONFIRM_NEAR_MARGIN) ||
+  (distance <= AUTO_CONFIRM_FAR && margin >= AUTO_CONFIRM_FAR_MARGIN);
+export type AutoConfirmResult = { confirmed: number; names: string[]; pendingLeft: number; rescored: number };
+// 并发读取待标注（每条都要取一次 blob 元数据+小图）：串行读上百条会把标注接口拖到十几秒，
+// 分批并发把网络往返叠起来，CPU 部分（哈希比对）随后同步完成。
+async function fetchPendings(store: any, blobs: { key: string }[], concurrency = 16) {
+  const out: { key: string; metadata: any; data: unknown }[] = [];
+  for (let i = 0; i < blobs.length; i += concurrency) {
+    const chunk = await Promise.all(blobs.slice(i, i + concurrency).map(async blob => {
+      const item = await store.getWithMetadata(blob.key).catch(() => null);
+      return { key: blob.key, metadata: (item as any)?.metadata ?? {}, data: (item as any)?.data };
+    }));
+    out.push(...chunk);
+  }
+  return out;
+}
 export async function autoConfirmPending(db: any, store: any): Promise<AutoConfirmResult> {
   try {
+    const library = await db.select({ cardName: avatars.cardName, phash: avatars.phash }).from(avatars);
     const { blobs } = await store.list({ prefix: 'avatar-pending:' });
-    let confirmed = 0;
+    if (!library.length) return { confirmed: 0, names: [], pendingLeft: blobs.length, rescored: 0 };
+    const loaded = await fetchPendings(store, blobs);
+    let confirmed = 0, rescored = 0;
     const names: string[] = [];
-    for (const blob of blobs) {
-      const item = await store.getWithMetadata(blob.key).catch(() => null);
-      const metadata = (item as any)?.metadata ?? {};
-      const data = (item as any)?.data;
-      const suggest = typeof metadata.suggest === 'string' ? metadata.suggest.trim() : '';
-      const phash = typeof metadata.phash === 'string' ? metadata.phash : '';
-      const distance = Number(metadata.distance);
-      if (!suggest || suggest.length > 60 || !validPhash(phash) || !(distance >= 0 && distance <= AUTO_CONFIRM_DISTANCE)) continue;
+    const rescoreQueue: { key: string; data: unknown; metadata: any }[] = [];
+    for (const { key, metadata, data } of loaded) {
+      const phash = typeof metadata.phash === 'string' && validPhash(metadata.phash)
+        ? metadata.phash
+        : key.slice('avatar-pending:'.length);
+      if (!validPhash(phash)) continue;
+      // 关键：必须用「当前图库」重算。待标注里存的 suggest/distance 是入库当天的结论，
+      // 管理员之后每标一个新卡面，老待标注的真实距离就变了；读旧值会永远认不出来，
+      // 于是同一张脸被反复推回来要求重新标注。
+      const perCard = new Map<string, number>();
+      for (const entry of library) {
+        const d = hammingHex(phash, entry.phash);
+        const prev = perCard.get(entry.cardName);
+        if (prev === undefined || d < prev) perCard.set(entry.cardName, d);
+      }
+      const ranked = [...perCard].sort((a, b) => a[1] - b[1]);
+      if (!ranked.length) continue;
+      const [bestName, distance] = ranked[0];
+      const rival = ranked.find(r => r[0] !== bestName);
+      const margin = rival ? rival[1] - distance : 999;
+      if (!isDecisive(distance, margin)) {
+        // 没到确认线：把最新结论写回元数据，界面上的「疑似卡面」才是当前图库的真实判断
+        const nextSuggest = distance <= AVATAR_SUGGEST_THRESHOLD ? bestName : '';
+        if (typeof data === 'string'
+          && (nextSuggest !== String(metadata.suggest ?? '') || Number(metadata.distance) !== distance)) {
+          rescoreQueue.push({ key, data, metadata: { ...metadata, phash, suggest: nextSuggest, distance } });
+        }
+        continue;
+      }
       // 幂等：同一指纹已在图库就只改名/补图，不重复建行
       const dup = await db.select().from(avatars).where(eq(avatars.phash, phash)).catch(() => []);
       let blobKey = dup[0]?.blobKey ?? null;
@@ -98,13 +142,18 @@ export async function autoConfirmPending(db: any, store: any): Promise<AutoConfi
         blobKey = 'avatar-lib:' + phash.slice(0, 24) + ':' + Date.now();
         await store.set(blobKey, data).catch(() => { blobKey = null; });
       }
-      if (dup.length) await db.update(avatars).set({ cardName: suggest, blobKey }).where(eq(avatars.id, dup[0].id));
-      else await db.insert(avatars).values({ cardName: suggest, phash, blobKey });
-      await store.delete(blob.key).catch(() => null);
+      if (dup.length) await db.update(avatars).set({ cardName: bestName, blobKey }).where(eq(avatars.id, dup[0].id));
+      else await db.insert(avatars).values({ cardName: bestName, phash, blobKey });
+      await store.delete(key).catch(() => null);
       confirmed++;
-      if (!names.includes(suggest)) names.push(suggest);
+      if (!names.includes(bestName)) names.push(bestName);
+    }
+    // 元数据回写分批并发；失败不影响确认结果
+    for (let i = 0; i < rescoreQueue.length; i += 16) {
+      await Promise.all(rescoreQueue.slice(i, i + 16).map(r =>
+        store.set(r.key, r.data, { metadata: r.metadata }).then(() => { rescored++; }).catch(() => null)));
     }
     const rest = await store.list({ prefix: 'avatar-pending:' }).catch(() => ({ blobs: [] }));
-    return { confirmed, names, pendingLeft: rest.blobs.length };
-  } catch { return { confirmed: 0, names: [], pendingLeft: -1 }; }
+    return { confirmed, names, pendingLeft: rest.blobs.length, rescored };
+  } catch { return { confirmed: 0, names: [], pendingLeft: -1, rescored: 0 }; }
 }

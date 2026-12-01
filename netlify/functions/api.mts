@@ -518,9 +518,12 @@ export default async (request: Request) => {
           row = (await db.insert(avatars).values({ cardName, phash, blobKey: image ? blobKey : null }).returning())[0];
         }
         if (isLabel) await uploads().delete(String(abody.key)).catch(() => null);
-        // 新卡面入库后，用整份图库重算历史指纹，把以前认不出的场次补上
+        // 新卡面入库后立刻做两件事：
+        // 1) 用新图库重算待标注队列——同一张脸的其它变体马上自动归位，管理员标一个就够，不用逐个点
+        // 2) 重算历史场次的已存指纹，把以前认不出的补挂上
+        const confirmed = await autoConfirmPending(db, uploads());
         const backfilled = (await backfillCards(db)).updated;
-        return json({ saved: { id: row.id, cardName: row.cardName, phash: row.phash }, backfilled }, dup.length ? 200 : 201);
+        return json({ saved: { id: row.id, cardName: row.cardName, phash: row.phash }, backfilled, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, rescored: confirmed.rescored, pendingLeft: confirmed.pendingLeft }, dup.length ? 200 : 201);
       }
     if (extra && request.method === 'POST') {
       const limit = (path.endsWith('recognize') || path.endsWith('upload')) ? 4500000 : (path.endsWith('/round-image') || path.endsWith('/tournament-image')) ? 2200000 : 150000;
@@ -537,11 +540,11 @@ export default async (request: Request) => {
         if (body.confirm !== true) return json({ error: '请确认执行' }, 400);
         const confirmed = await autoConfirmPending(db, uploads());
         const result = await backfillCards(db);
-        const last = { at: new Date().toISOString(), source: 'manual', ...result, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, pendingLeft: confirmed.pendingLeft };
+        const last = { at: new Date().toISOString(), source: 'manual', ...result, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, pendingLeft: confirmed.pendingLeft, rescored: confirmed.rescored };
         await db.insert(appSettings).values({ key: 'avatar_auto_match_last', value: JSON.stringify(last), updatedAt: new Date() })
           .onConflictDoUpdate({ target: appSettings.key, set: { value: JSON.stringify(last), updatedAt: new Date() } })
           .catch(() => null);
-        return json({ ok: true, ...result, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, pendingLeft: confirmed.pendingLeft, at: last.at });
+        return json({ ok: true, ...result, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, pendingLeft: confirmed.pendingLeft, rescored: confirmed.rescored, at: last.at });
       }
       if (path.endsWith('/settings')) {
         const key = String(body?.key ?? '');
