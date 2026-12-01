@@ -11,6 +11,7 @@ import { createHash } from 'node:crypto';
 import { archiveCompletedMonths } from '../../lib/honors.js';
 import { ensureCurrentSeason } from '../../lib/seasons.js';
 import { sealEnabled, sealPayload } from '../../lib/seal.js';
+import { backfillCards, matchAvatarDetailed, validPhash } from '../../lib/avatar-match.js';
 
 // ===== 自建管理员认证（替代 Netlify Identity，迁移到任何平台均可用）=====
 // 环境变量 ADMIN_ACCOUNTS：JSON，键=邮箱、值=密码，如 {"a@qq.com":"pwd1","b@qq.com":"pwd2"}
@@ -41,76 +42,8 @@ type Game = typeof games.$inferSelect;
 type GameInput = Omit<Game, 'id'>;
 
 // ===== 球员卡面头像库：感知哈希匹配 =====
-// 客户端裁切并计算 dHash（64 位十六进制 = 256bit），服务端只比较哈希、不做图像处理
-const AVATAR_MATCH_THRESHOLD = 45; // 256bit 中允许的差异位数（严格，宁缺毋滥，认不出的进待标注）
-const POPCOUNT = [0,1,1,2,1,2,2,3,1,2,2,3,2,3,3,4];
-const hammingHex = (a: string, b: string): number => {
-  if (a.length !== b.length) return 999;
-  let d = 0;
-  for (let i = 0; i < a.length; i++) {
-    const x = parseInt(a[i], 16) ^ parseInt(b[i], 16);
-    d += POPCOUNT[x & 15];
-  }
-  return d;
-};
-const AVATAR_MATCH_MARGIN = 12; // 最佳必须领先次佳（不同卡面）12 位，否则视为歧义，交人工确认
-const AVATAR_SUGGEST_THRESHOLD = 60; // 60 位以内仍给「疑似 XX」建议，管理员一键确认
+// 匹配与回填逻辑在 ../../lib/avatar-match.ts（本接口与每小时定时任务 avatar-auto-match 共用）
 const RECOGNIZE_DEADLINE = 25000; // 识别总预算（同步函数上限 26s，留 1s 给响应序列化）
-const validPhash = (v: unknown): v is string => typeof v === 'string' && /^[0-9a-f]{64}$/.test(v);
-type AvatarMatch = { cardName: string | null; suggestion: string | null; distance: number; second: number; confident: boolean; hash: string };
-// 同一张脸在不同截图里会因裁切框位移/缩放差几个像素，而 dHash 对位移极敏感（偏 2px 距离就从 31 跳到 58）。
-// 前端因此给出多个候选指纹（不同偏移×尺度），这里取距离最小的候选；且「最佳必须领先次佳」才敢自动挂名，
-// 否则只给建议、进待标注由管理员点一次确认——宁可少认，也不给比赛记录挂错卡面。
-function matchAvatarDetailed(library: { cardName: string; phash: string }[], hashes: unknown[]): AvatarMatch {
-  const pool = (Array.isArray(hashes) ? hashes : []).filter(validPhash).slice(0, 48);
-  const candidates: { cardName: string; d: number; hash: string }[] = [];
-  for (const hash of pool) {
-    const perCard = new Map<string, number>();
-    for (const entry of library) {
-      const d = hammingHex(hash, entry.phash);
-      const prev = perCard.get(entry.cardName);
-      if (prev === undefined || d < prev) perCard.set(entry.cardName, d);
-    }
-    for (const [cardName, d] of perCard) candidates.push({ cardName, d, hash });
-  }
-  if (!candidates.length) return { cardName: null, suggestion: null, distance: 999, second: 999, confident: false, hash: pool[0] ?? '' };
-  candidates.sort((a, b) => a.d - b.d);
-  const best = candidates[0];
-  const rival = candidates.find(c => c.cardName !== best.cardName);
-  const second = rival ? rival.d : 999;
-  const confident = best.d <= AVATAR_MATCH_THRESHOLD && second - best.d >= AVATAR_MATCH_MARGIN;
-  return {
-    cardName: confident ? best.cardName : null,
-    suggestion: best.d <= AVATAR_SUGGEST_THRESHOLD ? best.cardName : null,
-    distance: best.d, second, confident, hash: best.hash,
-  };
-}
-const matchAvatar = (library: { cardName: string; phash: string }[], phash: string): string | null => matchAvatarDetailed(library, [phash]).cardName;
-
-// 用当前图库重算所有已存指纹的历史记录：补标注新卡面后自动补齐旧场次（返回更新条数）
-async function backfillCards(db: any): Promise<number> {
-  try {
-    const library = await db.select({ cardName: avatars.cardName, phash: avatars.phash }).from(avatars);
-    if (!library.length) return 0;
-    const rows = await db.select({ id: games.id, cardPhash: games.cardPhash, card: games.card }).from(games).where(isNotNull(games.cardPhash));
-    const byCard = new Map<string, number[]>();
-    for (const row of rows) {
-      const best = matchAvatar(library, String(row.cardPhash));
-      if (!best || best === row.card) continue;
-      if (!byCard.has(best)) byCard.set(best, []);
-      byCard.get(best)!.push(Number(row.id));
-    }
-    let updated = 0;
-    for (const [cardName, ids] of byCard) {
-      for (let i = 0; i < ids.length; i += 400) {
-        const chunk = ids.slice(i, i + 400);
-        await db.update(games).set({ card: cardName }).where(inArray(games.id, chunk));
-        updated += chunk.length;
-      }
-    }
-    return updated;
-  } catch { return 0; }
-}
 
 // 昵称映射表：游戏ID → 联盟昵称（nick_aliases 表，全部为管理员确认过的认领关系）
 // 匹配时忽略大小写与装饰字符（丿丶丨等），识别与导入两条路径都会自动套用
@@ -219,7 +152,9 @@ function json(data: unknown, status = 200) {
 type VisionChannel = { name: string; kind: 'openai' | 'anthropic'; base: string; key: string; models: string[]; maxTokens: number; temperature?: number };
 
 // 运行时配置（app_settings 表）优先，环境变量兜底：后台改密钥立即生效，无需重新部署
-const SETTING_KEYS = ['KIMI_API_KEY', 'MOONSHOT_API_KEY', 'ZHIPU_API_KEY', 'KIMI_BASE_URL', 'KIMI_MODEL', 'MOONSHOT_BASE_URL', 'MOONSHOT_MODELS', 'ZHIPU_BASE_URL', 'ZHIPU_MODELS'] as const;
+const SETTING_KEYS = ['KIMI_API_KEY', 'MOONSHOT_API_KEY', 'ZHIPU_API_KEY', 'KIMI_BASE_URL', 'KIMI_MODEL', 'MOONSHOT_BASE_URL', 'MOONSHOT_MODELS', 'ZHIPU_BASE_URL', 'ZHIPU_MODELS', 'avatar_auto_match', 'avatar_auto_match_last'] as const;
+// 非密钥类配置（开关、运行记录）可以明文返回，前端要据此渲染开关状态
+const SETTING_PLAIN_KEYS: readonly string[] = ['avatar_auto_match', 'avatar_auto_match_last'];
 const maskSecret = (value: string) => value.length <= 10 ? '***' : `${value.slice(0, 6)}***${value.slice(-4)}`;
 async function settingsMap(db: any): Promise<Map<string, string>> {
   // 重试一次：冷启动时数据库连接偶发抖动，若直接回落环境变量可能用到已失效的旧密钥
@@ -339,7 +274,7 @@ export default async (request: Request) => {
   const publicRead = (path === '/api/public' && request.method === 'GET') || imageRead || tournamentImageRead;
   const tournamentCollection = path === '/api/admin/tournaments';
   const tournamentMatch = path.match(/^\/api\/admin\/tournaments\/(\d+)$/);
-  const extra = ['/api/admin/upload', '/api/admin/recognize', '/api/admin/import', '/api/admin/seasons', '/api/admin/rename', '/api/admin/round-image', '/api/admin/tournament-image', '/api/admin/settings'].includes(path);
+  const extra = ['/api/admin/upload', '/api/admin/recognize', '/api/admin/import', '/api/admin/seasons', '/api/admin/rename', '/api/admin/round-image', '/api/admin/tournament-image', '/api/admin/settings', '/api/admin/avatar-match'].includes(path);
   const avatarRoute = path === '/api/admin/avatars' || path === '/api/admin/avatar-label';
   const aliasRoute = path === '/api/admin/aliases';
   const collection = path === '/api/admin/games';
@@ -471,7 +406,8 @@ export default async (request: Request) => {
         const dbValue = String(map.get(key) ?? '').trim();
         const envValue = String(process.env[key] ?? '').trim();
         const effective = dbValue || envValue;
-        return { key, value: effective ? maskSecret(effective) : '', source: dbValue ? 'db' : envValue ? 'env' : 'unset' };
+        const plain = SETTING_PLAIN_KEYS.includes(key);
+        return { key, value: effective ? (plain ? effective : maskSecret(effective)) : '', source: dbValue ? 'db' : envValue ? 'env' : 'unset' };
       }) });
     }
     if (request.method === 'GET' && (publicRead || collection)) {
@@ -556,7 +492,7 @@ export default async (request: Request) => {
           const updated = await db.update(avatars).set({ cardName }).where(eq(avatars.id, id)).returning();
           // 改名后历史记录里的旧卡面名一起改，并重算一遍
           if (before[0].cardName !== cardName) await db.update(games).set({ card: cardName }).where(eq(games.card, before[0].cardName)).catch(() => null);
-          const backfilled = await backfillCards(db);
+          const backfilled = (await backfillCards(db)).updated;
           return json({ updated: { id, cardName }, backfilled });
         }
         if (!cardName || cardName.length > 60) return json({ error: '请填写卡面名（1-60 字）' }, 400);
@@ -578,7 +514,7 @@ export default async (request: Request) => {
         }
         if (isLabel) await uploads().delete(String(abody.key)).catch(() => null);
         // 新卡面入库后，用整份图库重算历史指纹，把以前认不出的场次补上
-        const backfilled = await backfillCards(db);
+        const backfilled = (await backfillCards(db)).updated;
         return json({ saved: { id: row.id, cardName: row.cardName, phash: row.phash }, backfilled }, dup.length ? 200 : 201);
       }
     if (extra && request.method === 'POST') {
@@ -589,14 +525,24 @@ export default async (request: Request) => {
       let body: any;
       try { body = JSON.parse(raw); } catch { return json({ error: '提交格式不正确' }, 400); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: '提交格式不正确' }, 400);
-      const fields = path.endsWith('/recognize') ? ['image', 'resolve'] : path.endsWith('/upload') ? ['image'] : path.endsWith('/settings') ? ['key', 'value', 'confirm'] : path.endsWith('/seasons') ? ['name', 'confirm'] : path.endsWith('/rename') ? ['date', 'from', 'to', 'confirm', 'scope', 'tournamentId'] : path.endsWith('/round-image') ? ['date', 'roundNumber', 'image', 'thumb', 'remove'] : path.endsWith('/tournament-image') ? ['tournamentId', 'index', 'image', 'thumb', 'remove'] : ['rows', 'confirm', 'cards'];
+      const fields = path.endsWith('/recognize') ? ['image', 'resolve'] : path.endsWith('/upload') ? ['image'] : path.endsWith('/settings') ? ['key', 'value', 'confirm'] : path.endsWith('/seasons') ? ['name', 'confirm'] : path.endsWith('/rename') ? ['date', 'from', 'to', 'confirm', 'scope', 'tournamentId'] : path.endsWith('/round-image') ? ['date', 'roundNumber', 'image', 'thumb', 'remove'] : path.endsWith('/tournament-image') ? ['tournamentId', 'index', 'image', 'thumb', 'remove'] : path.endsWith('/avatar-match') ? ['confirm'] : ['rows', 'confirm', 'cards'];
       if (Object.keys(body).some(key => !fields.includes(key))) return json({ error: '提交包含不支持的字段' }, 400);
+      // 手动触发卡面指纹匹配：立即用整份图库重算全部已存指纹（与每小时定时任务同一逻辑）
+      if (path.endsWith('/avatar-match')) {
+        if (body.confirm !== true) return json({ error: '请确认执行' }, 400);
+        const result = await backfillCards(db);
+        const last = { at: new Date().toISOString(), source: 'manual', ...result };
+        await db.insert(appSettings).values({ key: 'avatar_auto_match_last', value: JSON.stringify(last), updatedAt: new Date() })
+          .onConflictDoUpdate({ target: appSettings.key, set: { value: JSON.stringify(last), updatedAt: new Date() } })
+          .catch(() => null);
+        return json({ ok: true, ...result, at: last.at });
+      }
       if (path.endsWith('/settings')) {
         const key = String(body?.key ?? '');
         if (!(SETTING_KEYS as readonly string[]).includes(key)) return json({ error: '不支持的配置项' }, 400);
         if (typeof body?.value !== 'string' || !body.value.trim() || body.value.trim().length > 400) return json({ error: '请填写有效的配置值' }, 400);
         const value = body.value.trim();
-        if (body.confirm !== true) return json({ preview: { key, value: maskSecret(value) }, hint: '确认真实写入请带 confirm:true' });
+        if (body.confirm !== true) return json({ preview: { key, value: SETTING_PLAIN_KEYS.includes(key) ? value : maskSecret(value) }, hint: '确认真实写入请带 confirm:true' });
         await db.insert(appSettings).values({ key, value, updatedAt: new Date() })
           .onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } });
         return json({ saved: true, key, value: maskSecret(value) });

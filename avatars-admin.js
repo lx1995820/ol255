@@ -9,6 +9,11 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
     <details class="avatar-fold">
       <summary><span class="avatar-fold-label">管理图库与待标注</span><span class="avatar-fold-meta">图库 <b id="foldLibraryCount">0</b> · 待标注 <b id="foldPendingCount">0</b></span></summary>
       <p class="field-help">AI 识别入库时会自动提取每场的 10 个头像并与图库比对：命中即在比赛记录挂上卡面名；未命中的进入下方「待标注」，填写卡面名后入库，下次自动识别。同一卡面在不同设备截图可能各成一条，均指向同一名字即可。</p>
+      <div class="avatar-auto-bar">
+        <label class="inline-check"><input type="checkbox" id="autoMatchToggle"> 每小时自动匹配</label>
+        <button type="button" class="ghost" id="autoMatchNow">立即匹配一次</button>
+        <span class="avatar-auto-note" id="autoMatchNote">正在读取状态…</span>
+      </div>
       <div class="avatar-toolbar"><input id="avatarSearch" class="search" placeholder="搜索卡面名或指纹…" autocomplete="off"><button type="button" class="ghost" id="avatarReload">刷新</button><button type="button" class="ghost" id="acceptSuggestions" hidden>一键确认全部建议</button></div>
       <h3 class="avatar-sub">待标注（<span id="pendingCount">0</span>）</h3>
       <div id="avatarPending" class="avatar-grid"></div>
@@ -145,6 +150,43 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
 
   $('#avatarSearch').oninput = render;
   $('#avatarReload').onclick = () => load().catch(e => { status.textContent = e.message; });
+
+  // ── 自动匹配开关 + 手动触发（状态存 app_settings，定时任务每小时读一次）──
+  const toggle = $('#autoMatchToggle'), note = $('#autoMatchNote'), nowBtn = $('#autoMatchNow');
+  const fmtLast = raw => {
+    let last = null;
+    try { last = raw ? JSON.parse(raw) : null; } catch { last = null; }
+    if (!last?.at) return '还没有运行记录';
+    const d = new Date(last.at);
+    const when = `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    return `上次 ${when}（${last.source === 'manual' ? '手动' : '自动'}）· 图库 ${last.librarySize ?? 0} · 指纹 ${last.poolSize ?? 0} · 补齐 ${last.updated ?? 0} 条`;
+  };
+  const loadAutoMatch = async () => {
+    const data = await api('admin/settings');
+    const find = k => (data.settings || []).find(s => s.key === k);
+    toggle.checked = (find('avatar_auto_match')?.value ?? '1') !== '0';
+    note.textContent = fmtLast(find('avatar_auto_match_last')?.value);
+  };
+  toggle.onchange = async () => {
+    toggle.disabled = true;
+    try {
+      await api('admin/settings', { method: 'POST', body: JSON.stringify({ key: 'avatar_auto_match', value: toggle.checked ? '1' : '0', confirm: true }) });
+      note.textContent = toggle.checked ? '已开启：每小时整点自动匹配一次。' : '已关闭：只保留识别入库时的即时匹配。';
+      if (!toggle.checked) setTimeout(() => loadAutoMatch().catch(() => {}), 1600);
+    } catch (e) { toggle.checked = !toggle.checked; note.textContent = e.message || '保存失败'; }
+    finally { toggle.disabled = false; }
+  };
+  nowBtn.onclick = async () => {
+    nowBtn.disabled = true;
+    note.textContent = '正在用整份图库重算全部已存指纹…';
+    try {
+      const r = await api('admin/avatar-match', { method: 'POST', body: JSON.stringify({ confirm: true }) });
+      note.textContent = `本次补齐 ${r.updated} 条卡面（图库 ${r.librarySize} · 指纹 ${r.poolSize}）。`;
+      if (r.updated) await load(false);
+    } catch (e) { note.textContent = e.message || '匹配失败，请重试。'; }
+    finally { nowBtn.disabled = false; }
+  };
+  loadAutoMatch().catch(() => { note.textContent = '状态读取失败'; });
   // 加载失败时自动展开，避免错误提示藏在折叠区里看不到
   load().catch(e => {
     status.textContent = e.message || '头像库加载失败。';

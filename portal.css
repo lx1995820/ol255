@@ -77,6 +77,10 @@
 .avatar-fold>.avatar-toolbar{margin-top:12px}
 .avatar-toolbar{display:flex;gap:10px;align-items:center;margin:14px 0 6px}
 .avatar-toolbar .search{flex:1;max-width:320px}
+.avatar-auto-bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin:12px 0 2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#faf8f3}
+.avatar-auto-bar .inline-check{margin:0!important;font-size:13px;color:var(--ink)}
+.avatar-auto-bar .ghost{padding:6px 14px;font-size:12.5px}
+.avatar-auto-note{font-size:12px;color:var(--muted)}
 .avatar-sub{font-size:14px;margin:18px 0 8px;color:var(--ink)}
 .avatar-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
 .avatar-item{border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff;margin:0}
