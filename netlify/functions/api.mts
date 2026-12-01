@@ -440,22 +440,27 @@ export default async (request: Request) => {
           // 已被忽略的头像（avatar-ignored:<hash>）不再出现在待标注队列
           const ignoredList = await uploads().list({ prefix: 'avatar-ignored:' }).catch(() => ({ blobs: [] as { key: string }[] }));
           const ignored = new Set((ignoredList.blobs || []).map((b: { key: string }) => b.key.slice('avatar-ignored:'.length)));
+          // 先过滤「已忽略」再截断：原实现先取前 80 条再跳过忽略项，会让有效项被挤出队列；
+          // 且前端只能看到 80 这个固定数字——入库一条立刻补位一条，管理员无法判断录入是否生效。
+          const activeKeys = (listed.blobs || [])
+            .map((b: { key: string }) => b.key)
+            .filter((key: string) => !ignored.has(key.slice('avatar-pending:'.length)));
+          const pendingTotal = activeKeys.length;
           const pending = [];
-          for (const b of listed.blobs.slice(0, 80)) {
-            if (ignored.has(b.key.slice('avatar-pending:'.length))) continue;
-            const got = await uploads().getWithMetadata(b.key).catch(() => null);
+          for (const key of activeKeys.slice(0, 80)) {
+            const got = await uploads().getWithMetadata(key).catch(() => null);
             // 入库时算好的「疑似卡面」建议随元数据下发，管理员只需点一次确认
             const meta = ((got as any)?.metadata ?? {}) as { phash?: unknown; suggest?: unknown; distance?: unknown };
             const distance = Number(meta.distance);
             pending.push({
-              key: b.key,
-              phash: String(meta.phash || b.key.split(':')[1] || ''),
+              key,
+              phash: String(meta.phash || key.split(':')[1] || ''),
               image: typeof got === 'object' && got ? (got as any).data ?? null : got,
               suggest: typeof meta.suggest === 'string' ? meta.suggest : '',
               distance: Number.isFinite(distance) ? distance : null,
             });
           }
-          return json({ library, pending });
+          return json({ library, pending, pendingTotal });
         }
         if (request.method === 'DELETE' && !isLabel) {
           // 忽略待标注项：删除 blob 并记入忽略名单，刷新或再次识别都不会再出现

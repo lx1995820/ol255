@@ -16,26 +16,42 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
       </div>
       <div class="avatar-toolbar"><input id="avatarSearch" class="search" placeholder="搜索卡面名或指纹…" autocomplete="off"><button type="button" class="ghost" id="avatarReload">刷新</button><button type="button" class="ghost" id="acceptSuggestions" hidden>一键确认全部建议</button></div>
       <h3 class="avatar-sub">待标注（<span id="pendingCount">0</span>）</h3>
+      <p class="field-help" id="pendingQueueHint" hidden></p>
       <div id="avatarPending" class="avatar-grid"></div>
       <h3 class="avatar-sub">图库（<span id="libraryCount">0</span>）</h3>
       <div id="avatarLibrary" class="avatar-grid"></div>
       <p id="avatarStatus" class="field-help" role="status"></p>
     </details>`;
 
-  let library = [], pending = [];
+  let library = [], pending = [], pendingTotal = 0;
   const status = $('#avatarStatus');
+
+  // 队列长时接口只下发前 80 条（每条都是带图的 blob，全量下发太慢），
+  // 所以计数必须用服务端给的真实总数 pendingTotal，不能数本页条数——
+  // 否则入库一条就被下一条补位，数字永远不变，管理员看不出录入是否生效。
+  const pendingLabel = () => pendingTotal > pending.length ? `${pendingTotal} · 本页 ${pending.length}` : String(pendingTotal);
+  // 队列超过一页时明确说出来，避免管理员以为「怎么处理都不减少」
+  const updateQueueHint = () => {
+    const el = $('#pendingQueueHint');
+    if (!el) return;
+    if (pendingTotal > pending.length) {
+      el.hidden = false;
+      el.textContent = `队列共 ${pendingTotal} 个待标注，本页只列出前 ${pending.length} 个（每条都带缩略图，一次性下发太慢）。处理掉本页的会依次补位。`;
+    } else { el.hidden = true; el.textContent = ''; }
+  };
 
   // 轻量同步：只更新计数与「一键确认」按钮，不动 DOM 列表（全量 render 会清掉管理员正在填写的输入框）
   const syncCounts = () => {
     $('#libraryCount').textContent = library.length;
-    $('#pendingCount').textContent = pending.length;
+    $('#pendingCount').textContent = pendingLabel();
     $('#foldLibraryCount').textContent = library.length;
-    $('#foldPendingCount').textContent = pending.length;
-    $('#foldPendingCount').style.color = pending.length ? '#B4531F' : '';
+    $('#foldPendingCount').textContent = pendingLabel();
+    $('#foldPendingCount').style.color = pendingTotal ? '#B4531F' : '';
     const suggestions = pending.filter(p => p.suggest);
     const acceptAll = $('#acceptSuggestions');
     acceptAll.hidden = !suggestions.length;
     acceptAll.textContent = `一键确认全部建议（${suggestions.length}）`;
+    updateQueueHint();
   };
   // 入库/忽略后立刻把那一项从界面拿掉，并更新计数；图库区与全量一致性交给静默同步兜底
   const removePendingItem = key => {
@@ -54,11 +70,12 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
     const lib = library.filter(a => !q || a.cardName.toLowerCase().includes(q) || a.phash.includes(q));
     const pen = pending.filter(p => !q || p.phash.includes(q));
     $('#libraryCount').textContent = library.length;
-    $('#pendingCount').textContent = pending.length;
+    $('#pendingCount').textContent = pendingLabel();
     // 折叠状态下的摘要数量同步（卡片默认收起，先看数量再决定是否展开）
     $('#foldLibraryCount').textContent = library.length;
-    $('#foldPendingCount').textContent = pending.length;
-    $('#foldPendingCount').style.color = pending.length ? '#B4531F' : '';
+    $('#foldPendingCount').textContent = pendingLabel();
+    $('#foldPendingCount').style.color = pendingTotal ? '#B4531F' : '';
+    updateQueueHint();
     // 同一卡面名（含不同皮肤/设备变体）归为一组展示
     const groups = new Map();
     lib.forEach(a => { if (!groups.has(a.cardName)) groups.set(a.cardName, []); groups.get(a.cardName).push(a); });
@@ -130,6 +147,7 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
         const saved = await api('admin/avatar-label', { method: 'POST', body: JSON.stringify({ key, cardName, phash: item?.phash, image: item?.image }) });
         // 乐观更新：立刻从待标注移除该项并更新计数，图库区交给静默同步；不打断正在填写的其它输入框
         pending = pending.filter(p => p.key !== key);
+        pendingTotal = Math.max(0, pendingTotal - 1);
         if (saved?.saved) library = [...library, { id: saved.saved.id, cardName: saved.saved.cardName, phash: saved.saved.phash, image: item?.image || null }];
         removePendingItem(key);
         syncCounts();
@@ -147,6 +165,7 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
       try {
         await api(`admin/avatars?pending=${encodeURIComponent(key)}`, { method: 'DELETE' });
         pending = pending.filter(p => p.key !== key);
+        pendingTotal = Math.max(0, pendingTotal - 1);
         removePendingItem(key);
         syncCounts();
         status.textContent = '已忽略该头像，不会再出现在待标注里。'; status.style.color = '';
@@ -168,6 +187,7 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
           done++; backfilled += saved?.backfilled || 0;
           // 每确认一个就立刻从待标注消失，进度肉眼可见
           pending = pending.filter(p => p.key !== item.key);
+          pendingTotal = Math.max(0, pendingTotal - 1);
           if (saved?.saved) library = [...library, { id: saved.saved.id, cardName: saved.saved.cardName, phash: saved.saved.phash, image: item.image || null }];
           removePendingItem(item.key);
           syncCounts();
@@ -186,6 +206,7 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
     const data = await api('admin/avatars');
     library = data.library || [];
     pending = data.pending || [];
+    pendingTotal = Number(data.pendingTotal ?? pending.length);
     render();
     if (showMsg) status.textContent = '';
   };
