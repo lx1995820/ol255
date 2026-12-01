@@ -884,7 +884,10 @@ export default async (request: Request) => {
         conflicts.push({ date: value.date, roundNumber: Number(value.roundNumber), nickname: value.nickname, reason: '该场已有同名记录' });
         return false;
       });
-      const changed = await db.insert(games).values(toInsert).onConflictDoNothing({ target: [games.date, games.roundNumber, games.nickname] }).returning({ id: games.id });
+      // toInsert 为空（整批都已存在）时不能走 insert：drizzle 对空 values 会抛错，外层兜底成误导性的 503
+      const changed = toInsert.length
+        ? await db.insert(games).values(toInsert).onConflictDoNothing({ target: [games.date, games.roundNumber, games.nickname] }).returning({ id: games.id })
+        : [];
       // 头像卡面：判断明确才自动挂名；有歧义或没命中则进待标注，并附「疑似 XX」建议，管理员点一次确认即可
       let cardMatched = 0, cardSuggested = 0;
       if (Array.isArray(body.cards) && body.cards.length && values.length) {
