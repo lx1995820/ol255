@@ -320,12 +320,15 @@ export default async (request: Request) => {
       return json({ token: signAdminToken(email), email });
     }
     const uploads = () => getStore('court-pulse-screenshots');
-    // 图片读取走强一致：默认（最终一致）模式在刚写入的键上会读到空，前台表现为「图刚传上去偶发 404、刷新又好」
+    // 图片读取走强一致 + 短重试：部分边缘节点即便指定 strong 仍会短暂读空，重试 2 次基本可抹平偶发 404
     const readImageBlob = async (key: string) => {
-      const strong = await uploads().get(key, { consistency: 'strong' }).catch(() => null);
-      if (typeof strong === 'string') return strong;
-      const retry = await uploads().get(key).catch(() => null);
-      return typeof retry === 'string' ? retry : null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const hit = await uploads().get(key, { consistency: 'strong' }).catch(() => null);
+        if (typeof hit === 'string' && hit) return hit;
+        if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 120 * (attempt + 1)));
+      }
+      const fallback = await uploads().get(key).catch(() => null);
+      return typeof fallback === 'string' && fallback ? fallback : null;
     };
     // 公开读：按场次取截图（键为确定性 round-{size}:{date}:{round}，天然去重）；直接返回图片二进制，可走 CDN 缓存
     if (imageRead) {
