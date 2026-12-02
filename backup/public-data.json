@@ -34539,6 +34539,654 @@
           "result": "L",
           "nickname": "战火",
           "roundNumber": 6
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 5,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "君安",
+          "roundNumber": 6
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 3,
+          "reb": 1,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "AB丶夜魔脸谱",
+          "roundNumber": 6
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "胡金秋",
+          "roundNumber": 6
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 10,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "大鸟拉里伯德",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 7,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "熊孩子",
+          "roundNumber": 6
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 14,
+          "reb": 7,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "君安",
+          "roundNumber": 7
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 15,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "HMBY熊霸霸",
+          "roundNumber": 7
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "胡金秋",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 2,
+          "pts": 2,
+          "reb": 5,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "大鸟拉里伯德",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "蛋面",
+          "roundNumber": 7
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 8,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "骚九",
+          "roundNumber": 7
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "VAE",
+          "roundNumber": 7
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 19,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "小凯",
+          "roundNumber": 7
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 1,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "性感老野喵",
+          "roundNumber": 7
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 6,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "麻薯生日快乐",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 9,
+          "reb": 5,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "君安",
+          "roundNumber": 8
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 12,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "HMBY熊霸霸",
+          "roundNumber": 8
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "胡金秋",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "大鸟拉里伯德",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 13,
+          "reb": 3,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "蛋面",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 8,
+          "reb": 7,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "骚九",
+          "roundNumber": 8
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "VAE",
+          "roundNumber": 8
+        },
+        {
+          "ast": 10,
+          "blk": 0,
+          "pts": 4,
+          "reb": 3,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "小凯",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "性感老野喵",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 19,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "麻薯生日快乐",
+          "roundNumber": 8
+        }
+      ],
+      "bracket": {
+        "rounds": []
+      },
+      "revision": 3
+    },
+    {
+      "id": "15",
+      "name": "第二届乔老板杯",
+      "date": "2026-12-01",
+      "status": "completed",
+      "podium": [
+        [
+          "k",
+          "电网",
+          "战火",
+          "收徒",
+          "乔老板"
+        ],
+        [
+          "君安",
+          "摘金",
+          "阿彦",
+          "13",
+          "轩少"
+        ],
+        [
+          "小凯",
+          "骚九",
+          "VAE",
+          "山王",
+          "蛋面"
+        ],
+        [
+          "东东",
+          "徵羽",
+          "淡然",
+          "得瑟",
+          "阿sir"
+        ]
+      ],
+      "mvp": "k",
+      "records": [
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 28,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 1
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "电网",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 0,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "收徒",
+          "roundNumber": 1
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 6,
+          "reb": 1,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "乔老板",
+          "roundNumber": 1
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 8,
+          "reb": 15,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 1
+        },
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "电网",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "收徒",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 11,
+          "reb": 3,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "乔老板",
+          "roundNumber": 2
+        },
+        {
+          "ast": 1,
+          "blk": 1,
+          "pts": 8,
+          "reb": 12,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 2
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 11,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 3
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 7,
+          "reb": 2,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "电网",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 9,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "收徒",
+          "roundNumber": 3
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 6,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "乔老板",
+          "roundNumber": 3
+        },
+        {
+          "ast": 3,
+          "blk": 3,
+          "pts": 6,
+          "reb": 10,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 3
+        },
+        {
+          "ast": 3,
+          "blk": 2,
+          "pts": 25,
+          "reb": 2,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 11,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "电网",
+          "roundNumber": 4
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "收徒",
+          "roundNumber": 4
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 0,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "乔老板",
+          "roundNumber": 4
+        },
+        {
+          "ast": 3,
+          "blk": 1,
+          "pts": 6,
+          "reb": 13,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 4
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 18,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 5
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "电网",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 3,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "收徒",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 1,
+          "pts": 2,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "乔老板",
+          "roundNumber": 5
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 2,
+          "reb": 9,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 5
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 10,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "k",
+          "roundNumber": 6
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 0,
+          "stl": 6,
+          "card": null,
+          "result": "L",
+          "nickname": "电网",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "收徒",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "乔老板",
+          "roundNumber": 6
+        },
+        {
+          "ast": 3,
+          "blk": 2,
+          "pts": 2,
+          "reb": 10,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "战火",
+          "roundNumber": 6
         }
       ],
       "bracket": {
@@ -48057,6 +48705,14 @@
     {
       "tournamentId": 15,
       "index": 6
+    },
+    {
+      "tournamentId": 15,
+      "index": 7
+    },
+    {
+      "tournamentId": 15,
+      "index": 8
     }
   ]
 }
