@@ -130,7 +130,8 @@ export function parseTournament(body: any): TournamentParse {
   }
   const rounds=new Map<number, {names:Set<string>; W:number; L:number}>();
   for (const row of body.records) {
-    if (!row || typeof row!=='object' || Array.isArray(row) || Object.keys(row).some(k=>!['roundNumber','nickname','pts','reb','ast','stl','blk','result'].includes(k))) return { error: '逐场数据里有无法识别的字段，请刷新页面后重试' };
+    // card 是球员卡面标记，数据库里已存在；允许原样回存，避免从接口读出再写回时被拒
+    if (!row || typeof row!=='object' || Array.isArray(row) || Object.keys(row).some(k=>!['roundNumber','nickname','pts','reb','ast','stl','blk','result','card'].includes(k))) return { error: '逐场数据里有无法识别的字段，请刷新页面后重试' };
     const where = `第 ${row.roundNumber ?? '?'} 场「${String(row.nickname ?? '').trim() || '未填昵称'}」`;
     const roundNumber = Number(row.roundNumber);
     if (!Number.isSafeInteger(roundNumber) || roundNumber < 1 || roundNumber > 10000) return { error: `${where}：场次要填 1–10000 的整数` };
