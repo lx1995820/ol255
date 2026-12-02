@@ -91,32 +91,38 @@ function parseGame(body: unknown): GameInput | null {
   };
 }
 
-function parseTournament(body: any): typeof tournaments.$inferInsert | null {
-  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k=>!['name','date','status','podium','mvp','records','bracket','revision'].includes(k))) return null;
-  if (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length>80 || !['ongoing','completed'].includes(body.status)) return null;
-  if (typeof body.mvp !== 'string' || body.mvp.trim().length>80 || !Array.isArray(body.podium) || body.podium.length<3 || body.podium.length>4) return null;
+export type TournamentParse = { values: typeof tournaments.$inferInsert } | { error: string };
+export function parseTournament(body: any): TournamentParse {
+  if (!body || typeof body !== 'object' || Array.isArray(body) || Object.keys(body).some(k=>!['name','date','status','podium','mvp','records','bracket','revision'].includes(k))) return { error: '提交内容包含无法识别的字段，请刷新页面后重试' };
+  if (typeof body.name !== 'string' || !body.name.trim() || body.name.trim().length>80) return { error: '赛事名称要填（1–80 字）' };
+  if (!['ongoing','completed'].includes(body.status)) return { error: '赛事状态只能是进行中或已结束' };
+  if (typeof body.mvp !== 'string' || body.mvp.trim().length>80) return { error: 'MVP 昵称过长（最多 80 字）' };
+  if (!Array.isArray(body.podium) || body.podium.length<3 || body.podium.length>4) return { error: '名次要填满冠、亚、季军三个阵容' };
   const podium: string[][]=[];
-  for (const team of body.podium) {
-    // 每队常规 5 人，个别届允许报 6 人（如第一届底角杯亚军队有轮换替补）
-    if (!Array.isArray(team) || team.length>6 || team.some(n=>typeof n!=='string' || !n.trim() || n.trim().length>80)) return null;
+  for (const [index, team] of body.podium.entries()) {
+    const title = ['冠军','亚军','季军','殿军'][index] ?? `第 ${index+1} 名`;
+    if (!Array.isArray(team) || team.length>6) return { error: `${title}阵容每队最多 6 人` };
+    if (team.some((n: any)=>typeof n!=='string' || !n.trim() || n.trim().length>80)) return { error: `${title}阵容里有空的或超过 80 字的昵称` };
     podium.push(team.map((n:string)=>n.trim()));
   }
   const names=podium.flat();
-  if (new Set(names).size!==names.length) return null;
+  if (new Set(names).size!==names.length) return { error: '名次阵容里有重复昵称，同一个人只能出现在一个名次里' };
   const dateProbe=parseGame({date:body.date,roundNumber:1,nickname:'校验',pts:0,reb:0,ast:0,stl:0,blk:0,result:'W'});
-  if (!dateProbe || !Array.isArray(body.records) || body.records.length>1000) return null;
+  if (!dateProbe) return { error: '比赛日期格式不正确' };
+  if (!Array.isArray(body.records)) return { error: '逐场数据格式不正确，请刷新页面后重试' };
+  if (body.records.length>1000) return { error: '逐场数据超过 1000 行，请拆分届次' };
   const records: NonNullable<typeof tournaments.$inferInsert.records> = [];
   const bracket: NonNullable<typeof tournaments.$inferInsert.bracket> = { rounds: [] };
   if (body.bracket !== undefined) {
-    if (!body.bracket || !Array.isArray(body.bracket.rounds) || body.bracket.rounds.length > 8) return null;
+    if (!body.bracket || !Array.isArray(body.bracket.rounds) || body.bracket.rounds.length > 8) return { error: '淘汰赛树 JSON 结构不正确（最多 8 轮）' };
     for (const rawRound of body.bracket.rounds) {
-      if (!rawRound || typeof rawRound.name !== 'string' || !rawRound.name.trim() || rawRound.name.length > 30 || !Array.isArray(rawRound.matches) || rawRound.matches.length > 32) return null;
+      if (!rawRound || typeof rawRound.name !== 'string' || !rawRound.name.trim() || rawRound.name.length > 30 || !Array.isArray(rawRound.matches) || rawRound.matches.length > 32) return { error: '淘汰赛树每轮要有名称（30 字内）与对阵列表（最多 32 场）' };
       const matches = [];
       for (const match of rawRound.matches) {
-        if (!match || typeof match.a !== 'string' || typeof match.b !== 'string' || typeof match.winner !== 'string' || !match.a.trim() || !match.b.trim() || !match.winner.trim() || ![match.a, match.b].includes(match.winner)) return null;
+        if (!match || typeof match.a !== 'string' || typeof match.b !== 'string' || typeof match.winner !== 'string' || !match.a.trim() || !match.b.trim() || !match.winner.trim() || ![match.a, match.b].includes(match.winner)) return { error: '淘汰赛树的对阵双方与胜者要填，胜者必须是其中一方' };
         const aScore = Number(match.aScore), bScore = Number(match.bScore);
-        if (!Number.isSafeInteger(aScore) || !Number.isSafeInteger(bScore) || aScore < 0 || bScore < 0 || aScore > 3 || bScore > 3 || aScore === bScore || Math.max(aScore,bScore) > 2) return null;
-        if ((match.winner === match.a && aScore < bScore) || (match.winner === match.b && bScore < aScore)) return null;
+        if (!Number.isSafeInteger(aScore) || !Number.isSafeInteger(bScore) || aScore < 0 || bScore < 0 || aScore > 3 || bScore > 3 || aScore === bScore || Math.max(aScore,bScore) > 2) return { error: '淘汰赛比分只能是 2:0、2:1 这类 BO3 结果' };
+        if ((match.winner === match.a && aScore < bScore) || (match.winner === match.b && bScore < aScore)) return { error: '淘汰赛胜者与比分对不上' };
         matches.push({ a: match.a.trim().slice(0,80), b: match.b.trim().slice(0,80), aScore, bScore, winner: match.winner.trim().slice(0,80) });
       }
       bracket.rounds.push({ name: rawRound.name.trim(), matches });
@@ -124,22 +130,30 @@ function parseTournament(body: any): typeof tournaments.$inferInsert | null {
   }
   const rounds=new Map<number, {names:Set<string>; W:number; L:number}>();
   for (const row of body.records) {
-    if (!row || typeof row!=='object' || Array.isArray(row) || Object.keys(row).some(k=>!['roundNumber','nickname','pts','reb','ast','stl','blk','result'].includes(k))) return null;
+    if (!row || typeof row!=='object' || Array.isArray(row) || Object.keys(row).some(k=>!['roundNumber','nickname','pts','reb','ast','stl','blk','result'].includes(k))) return { error: '逐场数据里有无法识别的字段，请刷新页面后重试' };
+    const where = `第 ${row.roundNumber ?? '?'} 场「${String(row.nickname ?? '').trim() || '未填昵称'}」`;
+    const roundNumber = Number(row.roundNumber);
+    if (!Number.isSafeInteger(roundNumber) || roundNumber < 1 || roundNumber > 10000) return { error: `${where}：场次要填 1–10000 的整数` };
     const game=parseGame({...row,date:body.date});
-    if (!game || game.roundNumber===null) return null;
+    if (!game) return { error: `${where}：得分、篮板、助攻、抢断、盖帽都要填 0–10000 的整数（留空也会被拒），昵称不能为空` };
     const round=rounds.get(game.roundNumber)??{names:new Set<string>(),W:0,L:0};
-    if (round.names.has(game.nickname)) return null;
+    if (round.names.has(game.nickname)) return { error: `${where} 重复出现，同一场里一个人只能有一行` };
     round.names.add(game.nickname); round[game.result as 'W'|'L']++;
-    if (round.W>5 || round.L>5) return null;
+    // 名次阵容允许 6 人轮换，单场同样允许每队最多 6 人
+    if (round.W>6 || round.L>6) return { error: `${where}：每队单场最多 6 人（现在胜方 ${round.W} 人、负方 ${round.L} 人）` };
     rounds.set(game.roundNumber,round);
     const {date,...record}=game;
     records.push({...record,roundNumber:game.roundNumber});
   }
   // 只校验场次结构完整；records 允许是部分场次（如只有某队的比赛视角），领奖台成员不强求全部出场；
-  // 每场双方各 1-5 人即可（允许赛后删减个别选手记录，不再强制 5v5 满员）；
+  // 每场最多 6 人、至少 1 条记录即可（允许赛后删减、也允许只录到单边视角）；
   // records 也允许整体为空（只录名次与 MVP 的届次，如第一届淡然杯），此时自然没有场次可校验
-  if (body.status==='completed' && (podium.some(team=>team.length<5 || team.length>6) || [...rounds.values()].some(r=>r.W<1 || r.L<1))) return null;
-  return {name:body.name.trim(),date:body.date,status:body.status,podium,mvp:body.mvp.trim(),records,bracket};
+  if (body.status==='completed') {
+    if (podium.some(team=>team.length<5 || team.length>6)) return { error: '结束赛事时，冠亚季殿军每个阵容要填 5–6 人' };
+    if ([...rounds.values()].some(r=>r.W+r.L<1)) return { error: '结束赛事时，每一场至少要有一条球员数据（可以是单边视角）' };
+    if (records.length && body.mvp.trim() && !records.some(r=>r.nickname===body.mvp.trim())) return { error: `MVP「${body.mvp.trim()}」没有出现在逐场数据里，请先补录 TA 的比赛或改选 MVP` };
+  }
+  return { values: {name:body.name.trim(),date:body.date,status:body.status,podium,mvp:body.mvp.trim(),records,bracket} };
 }
 
 function json(data: unknown, status = 200) {
@@ -397,9 +411,10 @@ export default async (request: Request) => {
       if (raw.length > 800000) return json({error:'锦标赛数据过大'},413);
       let body: any;
       try { body = JSON.parse(raw); } catch { return json({error:'提交格式不正确'},400); }
-      const values = parseTournament(body);
-      if (!values) return json({error:'请检查赛事名称、日期、场次与五项整数数据；同场每队最多 5 人，昵称不能重复；每场胜负双方至少各 1 人。结束赛事须填写各 5-6 人的冠亚季军阵容及参赛 MVP。'},400);
-      if (tournamentMatch && (!Number.isSafeInteger(body.revision) || body.revision < 1)) return json({error:'请重新加载赛事后保存'},400);
+      const parsed = parseTournament(body);
+      if ('error' in parsed) return json({ error: parsed.error }, 400);
+      const values = parsed.values;
+      if (tournamentMatch && (!Number.isSafeInteger(body.revision) || body.revision < 1)) return json({error:'赛事已更新，请重新加载后再保存'},400);
       const changed = tournamentCollection
         ? await db.insert(tournaments).values(values).returning()
         : await db.update(tournaments).set({...values,revision:sql`${tournaments.revision} + 1`}).where(and(eq(tournaments.id,id!),eq(tournaments.revision,body.revision))).returning();

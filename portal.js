@@ -22,6 +22,9 @@ let allPlayers = [];
 let historicGames = [];
 let allTournaments = [];
 let allTournamentImages = [];
+// 榜单口径的日期窗口（赛季切换时同步），锦标赛逐场记录按同一窗口并入
+let scopeBounds = { min: null, max: null };
+const inScopeDate = date => (!scopeBounds.min || date >= scopeBounds.min) && (!scopeBounds.max || date < scopeBounds.max);
 let seasonRows = [];
 let honorHistory = [];
 let scopeInitialized = false;
@@ -900,6 +903,19 @@ function lookup(query) {
   const dimLabels = { ...labels, winRate: '胜率' };
   const relation = playerRelationships(historicGames, player.nickname);
   const recent = allGames.filter(game => game.nickname === player.nickname).sort((first, second) => second.date.localeCompare(first.date) || (second.roundNumber ?? 0) - (first.roundNumber ?? 0) || second.id - first.id).slice(0, 10);
+  // 单场纪录与封神榜同口径：常规赛 + 锦标赛逐场记录取最高，悬停可看纪录出自哪天哪场
+  const highPool = [...allGames.filter(game => game.nickname === player.nickname)];
+  for (const t of allTournaments) {
+    const date = String(t.date).slice(0, 10);
+    if (!inScopeDate(date)) continue;
+    for (const r of (Array.isArray(t.records) ? t.records : [])) if (r.nickname === player.nickname) highPool.push({ ...r, date, tournament: t.name });
+  }
+  const personalRecords = ['pts', 'reb', 'ast', 'stl', 'blk'].map(key => {
+    let best = null;
+    for (const g of highPool) if ((g[key] || 0) > (best ? best[key] : -1)) best = g;
+    const where = best && (best[key] || 0) > 0 ? (best.tournament ? `${best.tournament} 第${best.roundNumber}场` : roundLabel(best)) : '暂无记录';
+    return `<span title="${escapeHtml(where)}">${labels[key]} ${best ? best[key] : 0}</span>`;
+  }).join(' / ');
   box.innerHTML = `<div class="flip-card"><div class="flip-inner"><div class="flip-face flip-front"><div class="lookup-card" data-player="${escapeHtml(player.nickname)}"><div class="lookup-heading"><h3>${escapeHtml(player.nickname)}</h3>${tagMarkup(player.nickname)}${badgeStrip(player.nickname)}${commentButton(player.nickname)}<button type="button" class="flip-btn flip-cta" data-flip>锦标赛荣誉簿 →</button></div>
     <p class="field-help">${player.games >= leaderMinimum() ? `${player.games} 场 · 已达到参赛门槛；月度评选须当月满 20 场。` : `${player.games} 场 · 距离排名资格还差 ${leaderMinimum() - player.games} 场；单场纪录仍可上榜。`} 无需登录即可评分。</p>
     <div class="ai-panel"><div class="ai-total"><span>AI 评分</span><strong>${aiScore.toFixed(1)}</strong></div><div class="ai-dims">
@@ -908,7 +924,7 @@ function lookup(query) {
     <p class="field-help">MVP 口径：胜率 60% + 边际价值 40%（边际价值 = 得分×1.0 + 篮板×0.6 + 助攻×1.8 + 抢断×1.8 + 盖帽×1.2，参考 NBA 边际价值理论）；总分以上榜选手中综合第 1、2 名（${(aiData.meta?.poolLeaders || []).map(escapeHtml).join('、')}）均值为 100 分基准，六维各以该维度上榜选手前 2 名均值为 100 分基准，150 分封顶；与榜单展示一致，数据按当前所选范围统计。</p></div><div class="lookup-kpis">
     ${metrics.map(key => `<div><strong>${player[key].toFixed(1)}</strong><span>${labels[key]} / 场</span></div>`).join('')}
     <div><strong>${metricValue(player, 'winRate').toFixed(1)}%</strong><span>胜率</span></div></div>
-    <p class="personal-records">单场纪录 · ${['pts', 'reb', 'ast', 'stl', 'blk'].map(key => `${labels[key]} ${player.records[key]}`).join(' / ')}</p>
+    <p class="personal-records">单场纪录（含锦标赛） · ${personalRecords}</p>
     <div class="player-profile"><section class="player-radar-panel"><p class="eyebrow">SCOUTING REPORT</p><h3>球员能力雷达</h3>${playerRadar(player)}<div class="player-form"><span>最近 ${recent.length} 场</span>${recent.map(game => `<i class="${game.result === 'W' ? 'form-win' : 'form-loss'}" title="${escapeHtml(game.date)} · ${game.result === 'W' ? '胜' : '负'}">${game.result === 'W' ? '胜' : '负'}</i>`).join('')}</div></section>
     <section class="player-relations"><div class="player-relations-heading"><div><p class="eyebrow">ON-COURT CHEMISTRY</p><h3>球场关系档案</h3></div><span>TOP 3 / 实际胜率</span></div>
     <p class="player-relations-note">共同参赛或交手至少 10 场才纳入统计；按实际胜率排序，同胜率优先场次更多。同日期、同场次且胜负相同为队友，胜负相反为对手；未分配场次及异常阵容不计入。</p><div class="player-relations-grid">
@@ -1020,17 +1036,30 @@ function applyScope() {
   const index=seasonRows.findIndex(s=>String(s.id)===select('#seasonScope').value), season=seasonRows[index], end=index>0?seasonRows[index-1].startsOn:null;
   const initial=select('#seasonScope').value==='initial';
   allGames=initial?historicGames.filter(g=>g.date<seasonRows[seasonRows.length-1].startsOn):season?historicGames.filter(g=>g.date>=season.startsOn && (!end || g.date<end)):historicGames;
+  scopeBounds=initial?{min:null,max:seasonRows[seasonRows.length-1].startsOn}:season?{min:season.startsOn,max:end||null}:{min:null,max:null};
   allPlayers=aggregate(allGames); playerTags=tagsFor(allGames);
   // 榜单与 AI 评分按所选范围统计；评分基准池 = 上榜池（超过已分配场次 30% 的选手）
   aiData=aiRatings(allPlayers, leaderMinimum());
   select('#scopeNote').textContent=initial?`首个新赛季前的比赛 · 场均榜按历史累计，月度评奖按自然月`:season?`${season.startsOn} 起${end?`，至 ${end} 前`:''} · 场均榜按历史累计，月度评奖按自然月`:'历史累计 · 月度评奖按全站自然月';
 }
 function renderExtras() {
+  // 单场封神榜口径：常规赛 + 锦标赛逐场记录合并（锦标赛按同一赛季窗口过滤），同一人取各项最高值
+  const singlePool=[...allGames];
+  for(const t of allTournaments){
+    const date=String(t.date).slice(0,10);
+    if(!inScopeDate(date)) continue;
+    for(const r of (Array.isArray(t.records) ? t.records : [])){
+      if(r.roundNumber == null || !r.nickname) continue;
+      singlePool.push({ nickname:r.nickname, date, roundNumber:r.roundNumber, pts:r.pts||0, reb:r.reb||0, ast:r.ast||0, stl:r.stl||0, blk:r.blk||0, result:r.result, id:-(t.id*10000+r.roundNumber), tournament:t.name });
+    }
+  }
+  singlePool.sort((a,b)=>a.date.localeCompare(b.date)||(a.roundNumber??0)-(b.roundNumber??0)||a.id-b.id);
+  const singleLabel=g=>g.tournament?`${g.tournament} 第${g.roundNumber}场`:roundLabel(g);
   select('#singleLeaders').innerHTML=metrics.map(key=>{
     const personal=new Map();
-    for(const g of [...allGames].sort((a,b)=>a.date.localeCompare(b.date)||(a.roundNumber??0)-(b.roundNumber??0)||a.id-b.id)) { const previous=personal.get(g.nickname); if(!previous || g[key]>previous[key]) personal.set(g.nickname,g); }
+    for(const g of singlePool) { const previous=personal.get(g.nickname); if(!previous || g[key]>previous[key]) personal.set(g.nickname,g); }
     const leaders=[...personal.values()].sort((a,b)=>b[key]-a[key]||a.date.localeCompare(b.date)||(a.roundNumber??0)-(b.roundNumber??0)||a.id-b.id).slice(0,5);
-    return `<article class="honor-item"><h3>单场${labels[key]}</h3><ol class="record-list">${leaders.map((g,i)=>`<li class="${i===0?'gold-winner':''}" data-player="${escapeHtml(g.nickname)}"><div><strong>${escapeHtml(g.nickname)}</strong>${tagMarkup(g.nickname)}<small>${escapeHtml(roundLabel(g))}</small>${commentButton(g.nickname)}</div><b>${g[key]}</b></li>`).join('')||'<li>暂无比赛记录</li>'}</ol></article>`;
+    return `<article class="honor-item"><h3>单场${labels[key]}</h3><ol class="record-list">${leaders.map((g,i)=>`<li class="${i===0?'gold-winner':''}" data-player="${escapeHtml(g.nickname)}"><div><strong>${escapeHtml(g.nickname)}</strong>${tagMarkup(g.nickname)}<small>${escapeHtml(singleLabel(g))}</small>${commentButton(g.nickname)}</div><b>${g[key]}</b></li>`).join('')||'<li>暂无比赛记录</li>'}</ol></article>`;
   }).join('');
   const relation=relationships(historicGames);
   select('#relationshipRows').innerHTML=[['最强搭子',relation.best],['一生之敌',relation.enemies],['三巨头',relation.triples],['卧龙凤雏',relation.worst],['默契老搭档',relation.veterans],['势均力敌',relation.balanced]].map(([title,items])=>`<article class="honor-item"><h3>${title}</h3><ol class="record-list">${items.map((item,i)=>`<li class="${i===0?'gold-winner':''}"><div><strong>${item.names.map(escapeHtml).join(['一生之敌','势均力敌'].includes(title)?' 遇上 ':' ＋ ')}</strong><small>${item.games} 场 · ${item.wins} 胜 · 胜率 ${rate(item).toFixed(1)}%${title==='一生之敌'?` · 平滑胜率下降 ${item.drop.toFixed(1)} 个百分点 · 其他对局 ${item.baselineGames} 场`:title==='势均力敌'?` · 交手 ${item.wins} : ${item.games-item.wins}`:` · 排序胜率 ${item.adjusted.toFixed(1)}% · 人均综合 ${item.average.toFixed(1)}`}</small></div></li>`).join('')||'<li>暂无符合样本门槛的组合（共同参赛至少 10 场）</li>'}</ol></article>`).join('');

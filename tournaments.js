@@ -35,11 +35,13 @@ export function initializeTournamentAdmin(api, escapeHtml) {
     <div class="form-grid two"><label>赛事状态<select name="status"><option value="ongoing">进行中</option><option value="completed">已结束</option></select></label><label>MVP 昵称<input name="mvp" maxlength="80" placeholder="手动指定本届参赛选手"></label></div>
     <div class="podium-paste"><label>快速粘贴赛况公告<textarea id="podiumPaste" rows="5" placeholder="直接粘贴群里的赛况公告，点下方按钮自动识别填入，支持格式：&#10;冠军：东东、泉英俊、小铭、西瓜、摘金&#10;亚军：乔老板、k、VC、电网、鸭子&#10;MVP：东东"></textarea></label><button type="button" class="ghost" id="parsePodiumPaste">解析并填入名次 →</button></div>
     <div class="form-grid">${['冠军','亚军','季军','殿军'].map((title,i)=>`<label>${title}阵容<textarea name="podium${i}" rows="2" placeholder="每行一个昵称，共 5 人"></textarea></label>`).join('')}</div><label>BO3 淘汰赛树（JSON · 选填，不填不影响保存）<textarea name="bracket" rows="6" placeholder='{"rounds":[{"name":"半决赛","matches":[{"a":"队伍A","b":"队伍B","aScore":2,"bScore":1,"winner":"队伍A"}]}]}'></textarea></label>
-    <p class="field-help">每行填写一名选手一场的数据。同场编号相同，胜负用于区分两队，每队 5-6 人。结束赛事前每场双方至少各 1 人，前三名各填 5-6 名本届参赛选手，MVP 也须已参赛。删除行后需保存才生效。</p>
+    <p class="field-help">每行填写一名选手一场的数据。同场编号相同，胜负用于区分两队，每队 5-6 人。结束赛事前每场至少 1 条记录即可（截图只有一方视角时也可以先保存，另一队后补）。删除行后需保存才生效。</p>
     <div class="tournament-ocr"><strong>截图识别锦标赛数据</strong><span>每张截图对应一场比赛，识别结果会加入下方草稿，仍需核对后保存。</span><input id="tournamentImages" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple><button type="button" class="ghost" id="recognizeTournamentImages">选择截图并识别</button><p id="tournamentOcrStatus" role="status"></p></div>
     <div class="table-wrap"><table class="batch-table"><thead><tr><th>场次</th><th>昵称</th>${statKeys.map(k=>`<th>${statLabels[k]}</th>`).join('')}<th>胜负</th><th>操作</th></tr></thead><tbody id="tournamentDraftRows"></tbody></table></div>
     <div class="tournament-actions"><button type="button" class="ghost" id="addTournamentRound">增加一场（10 行）</button><button type="button" class="ghost" id="addTournamentRow">增加选手行</button><button class="primary" type="submit">保存本届锦标赛 →</button></div></form><p id="tournamentAdminStatus" role="status"></p>`;
-  const form=root.querySelector('form'), chooser=root.querySelector('#tournamentEditorChoice'), tbody=root.querySelector('tbody'), message=root.querySelector('[role="status"]');
+  const form=root.querySelector('form'), chooser=root.querySelector('#tournamentEditorChoice'), tbody=root.querySelector('tbody');
+  // 注意：不要用 [role="status"] 选，页面里截图识别状态段落排在更前面，会把保存提示抢走导致“点了保存没反应”
+  const message=root.querySelector('#tournamentAdminStatus');
   let tournaments=[], current=null, saving=false, loaded=false;
   const field=name=>form.elements.namedItem(name);
   const appendRow=(record={})=>{
@@ -112,20 +114,39 @@ export function initializeTournamentAdmin(api, escapeHtml) {
   };
   form.onsubmit=async event=>{
     event.preventDefault();if(saving)return;saving=true;
+    const submitButton=form.querySelector('button[type="submit"]');
+    const submitLabel=submitButton.textContent;
     const records=[...tbody.rows].map(tr=>Object.fromEntries([...tr.querySelectorAll('[data-key]')].map(input=>[input.dataset.key,input.value])));
-    let bracket={rounds:[]}; try { if(field('bracket').value.trim()) bracket=JSON.parse(field('bracket').value); } catch { message.textContent='淘汰赛树 JSON 格式不正确'; saving=false; return; }
-    const body={name:field('name').value,date:field('date').value,status:field('status').value,mvp:field('mvp').value,podium:[0,1,2,3].map(i=>field(`podium${i}`).value.split('\n').map(n=>n.trim()).filter(Boolean)).filter(team=>team.length),records,bracket,...(current?{revision:current.revision}:{})};
+    let bracket={rounds:[]}; try { if(field('bracket').value.trim()) bracket=JSON.parse(field('bracket').value); } catch { message.textContent='保存失败：淘汰赛树 JSON 格式不正确'; saving=false; return; }
+    const payload={name:field('name').value,date:field('date').value,status:field('status').value,mvp:field('mvp').value,podium:[0,1,2,3].map(i=>field(`podium${i}`).value.split('\n').map(n=>n.trim()).filter(Boolean)).filter(team=>team.length),records,bracket};
     const endpoint=current?`admin/tournaments/${current.id}`:'admin/tournaments';
     const method=current?'PUT':'POST';
-    root.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);message.textContent='正在保存锦标赛…';
+    root.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
+    submitButton.textContent='正在保存…';
+    message.textContent='正在保存锦标赛…';message.scrollIntoView({block:'nearest'});
     try {
+      // 保存前先取一次最新 revision：别的窗口或补录脚本提交过之后，本地版本会过期而被 409 拒绝
+      let revision=current?.revision;
+      if(current){
+        try { const fresh=await api('admin/tournaments'); tournaments=fresh.tournaments; revision=tournaments.find(t=>String(t.id)===String(current.id))?.revision ?? revision; }
+        catch { /* 取不到就按本地版本提交，服务端仍会校验 */ }
+      }
+      const body={...payload,...(current?{revision}:{})};
       const response=await api(endpoint,{method,body:JSON.stringify(body)});
       const saved=response.tournament;
-      tournaments=[saved,...tournaments.filter(t=>t.id!==saved.id)];
+      tournaments=[saved,...tournaments.filter(t=>String(t.id)!==String(saved.id))];
       chooser.innerHTML='<option value="">新建锦标赛</option>'+tournaments.map(t=>`<option value="${t.id}">${escapeHtml(t.name)} · ${escapeHtml(t.date)}</option>`).join('');
-      chooser.value=String(saved.id);edit();message.textContent='锦标赛已保存，公开分区自动刷新。';
-    } catch(error){message.textContent=error.message;}
-    finally{saving=false;root.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=false);}
+      chooser.value=String(saved.id);edit();
+      message.textContent=records.length
+        ? `已保存「${saved.name}」：${new Set(records.map(r=>r.roundNumber)).size} 场 · ${records.length} 条记录，公开分区自动刷新。`
+        : `已保存「${saved.name}」的名次与 MVP，逐场数据随后可继续补录。`;
+      message.scrollIntoView({block:'nearest'});
+    } catch(error){
+      message.textContent=`保存失败：${error.message}${[401,403].includes(error.status)?'（登录已过期，请重新登录后台再保存）':''}`;
+      message.scrollIntoView({block:'center'});
+      if(error.status===409) root.querySelector('#reloadTournaments').click();
+    }
+    finally{saving=false;submitButton.textContent=submitLabel;root.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=false);}
   };
   // Loaded only after the existing administrator role check succeeds.
   return ()=>loaded ? Promise.resolve() : load().catch(error=>{message.textContent=error.message;});
