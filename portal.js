@@ -764,7 +764,7 @@ function renderHonors() {
   const overall = rankPlayers(overallScore);
   const defense = rankPlayers(defenseScore);
   const awards = [
-    ['月度 MVP', rankPlayers(mvpScore), mvpScore, '胜率 60% + 综合产出 40%（得分＋篮板＋助攻全额，抢断×1.0、盖帽×0.6 计入防守） · 满分 100'],
+    ['月度 MVP', rankPlayers(mvpScore), mvpScore, '胜率 60% + 综合产出 40%（得分＋篮板＋助攻全额，抢断×0.8、盖帽×0.6 计入防守） · 满分 100'],
     ['DPOY', defense, defenseScore, '场均抢断 + 盖帽 + 篮板 × 0.5'],
     ...['pts', 'reb', 'ast', 'stl', 'blk'].map(key => [
       `${labels[key]}王`, rankPlayers(player => player[key]), player => player[key], `场均${labels[key]}`,
