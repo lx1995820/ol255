@@ -34267,7 +34267,7 @@
           "reb": 0,
           "stl": 0,
           "result": "L",
-          "nickname": "西瓜",
+          "nickname": "鲨鱼",
           "roundNumber": 1
         },
         {
@@ -34367,7 +34367,7 @@
           "reb": 1,
           "stl": 1,
           "result": "L",
-          "nickname": "西瓜",
+          "nickname": "鲨鱼",
           "roundNumber": 2
         },
         {
@@ -35114,7 +35114,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 7,
+      "revision": 8,
       "createdAt": "2026-12-03T01:35:27.949Z"
     },
     {
