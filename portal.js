@@ -3,7 +3,7 @@ import { renderTournamentSection, initializeTournamentAdmin } from './tournament
 import { initializeTeamSplitter } from './team-splitter.js';
 import { initializeAvatarsAdmin } from './avatars-admin.js';
 import { initializeAliasesAdmin } from './aliases-admin.js';
-import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue } from './lib/statistics.js';
+import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput } from './lib/statistics.js';
 import { initializePlayerComments, stars } from './player-comments.js';
 
 // 自建管理员会话（替代 Netlify Identity）：localStorage 存 12 小时令牌，随 Authorization 头发送
@@ -756,13 +756,15 @@ function renderHonors() {
   }
   const rankPlayers = score => [...players].sort((first, second) => score(second) - score(first)
     || second.games - first.games || first.nickname.localeCompare(second.nickname, 'zh-CN'));
+  // 最佳阵容仍按「得分+篮板+助攻」进攻综合分评选
   const overallScore = player => player.pts + player.ast + player.reb;
-  const maxOverall = Math.max(...players.map(overallScore), 1);
-  const mvpScore = player => metricValue(player, 'winRate') * 0.6 + overallScore(player) / maxOverall * 100 * 0.4;
+  // MVP 口径参考防守端：综合产出里叠加抢断、盖帽（篮板本就全额计入）
+  const maxOutput = Math.max(...players.map(mvpOutput), 1);
+  const mvpScore = player => metricValue(player, 'winRate') * 0.6 + mvpOutput(player) / maxOutput * 100 * 0.4;
   const overall = rankPlayers(overallScore);
   const defense = rankPlayers(defenseScore);
   const awards = [
-    ['月度 MVP', rankPlayers(mvpScore), mvpScore, '胜率 60% + 标准化综合数据 40% · 满分 100'],
+    ['月度 MVP', rankPlayers(mvpScore), mvpScore, '胜率 60% + 综合产出 40%（得分＋篮板＋助攻＋抢断×1.8＋盖帽×1.2，防守端计入） · 满分 100'],
     ['DPOY', defense, defenseScore, '场均抢断 + 盖帽 + 篮板 × 0.5'],
     ...['pts', 'reb', 'ast', 'stl', 'blk'].map(key => [
       `${labels[key]}王`, rankPlayers(player => player[key]), player => player[key], `场均${labels[key]}`,
