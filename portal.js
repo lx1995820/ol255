@@ -3,7 +3,7 @@ import { renderTournamentSection, initializeTournamentAdmin } from './tournament
 import { initializeTeamSplitter } from './team-splitter.js';
 import { initializeAvatarsAdmin } from './avatars-admin.js';
 import { initializeAliasesAdmin } from './aliases-admin.js';
-import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput } from './lib/statistics.js';
+import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput, mvpDefWeights, setMvpDefWeights, weightText } from './lib/statistics.js';
 import { initializePlayerComments, stars } from './player-comments.js';
 
 // 自建管理员会话（替代 Netlify Identity）：localStorage 存 12 小时令牌，随 Authorization 头发送
@@ -764,7 +764,7 @@ function renderHonors() {
   const overall = rankPlayers(overallScore);
   const defense = rankPlayers(defenseScore);
   const awards = [
-    ['月度 MVP', rankPlayers(mvpScore), mvpScore, '胜率 60% + 综合产出 40%（得分＋篮板＋助攻全额，抢断×0.5、盖帽×0.5 计入防守） · 满分 100'],
+    ['月度 MVP', rankPlayers(mvpScore), mvpScore, `胜率 60% + 综合产出 40%（得分＋篮板＋助攻全额，抢断×${weightText(mvpDefWeights.stl)}、盖帽×${weightText(mvpDefWeights.blk)} 计入防守） · 满分 100`],
     ['DPOY', defense, defenseScore, '场均抢断 + 盖帽 + 篮板 × 0.5'],
     ...['pts', 'reb', 'ast', 'stl', 'blk'].map(key => [
       `${labels[key]}王`, rankPlayers(player => player[key]), player => player[key], `场均${labels[key]}`,
@@ -951,6 +951,8 @@ async function refreshPublic() {
     cumulativeRatings = ratings?.cumulative ?? [];
     historicGames = data.games;
     historyTags = tagsFor(historicGames);
+    // 防守权重以数据库配置为准：后台改 app_settings.MVP_DEF_WEIGHTS 即时生效，前端不用重新发版
+    setMvpDefWeights(data.mvpDefWeights);
     seasonRows = data.seasons;
   syncRoundImages(data.roundImages);
     honorHistory = data.honors;

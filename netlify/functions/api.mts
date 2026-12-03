@@ -168,9 +168,9 @@ function json(data: unknown, status = 200) {
 type VisionChannel = { name: string; kind: 'openai' | 'anthropic'; base: string; key: string; models: string[]; maxTokens: number; temperature?: number };
 
 // 运行时配置（app_settings 表）优先，环境变量兜底：后台改密钥立即生效，无需重新部署
-const SETTING_KEYS = ['KIMI_API_KEY', 'MOONSHOT_API_KEY', 'ZHIPU_API_KEY', 'KIMI_BASE_URL', 'KIMI_MODEL', 'MOONSHOT_BASE_URL', 'MOONSHOT_MODELS', 'ZHIPU_BASE_URL', 'ZHIPU_MODELS', 'avatar_auto_match', 'avatar_auto_match_last'] as const;
+const SETTING_KEYS = ['KIMI_API_KEY', 'MOONSHOT_API_KEY', 'ZHIPU_API_KEY', 'KIMI_BASE_URL', 'KIMI_MODEL', 'MOONSHOT_BASE_URL', 'MOONSHOT_MODELS', 'ZHIPU_BASE_URL', 'ZHIPU_MODELS', 'avatar_auto_match', 'avatar_auto_match_last', 'MVP_DEF_WEIGHTS'] as const;
 // 非密钥类配置（开关、运行记录）可以明文返回，前端要据此渲染开关状态
-const SETTING_PLAIN_KEYS: readonly string[] = ['avatar_auto_match', 'avatar_auto_match_last'];
+const SETTING_PLAIN_KEYS: readonly string[] = ['avatar_auto_match', 'avatar_auto_match_last', 'MVP_DEF_WEIGHTS'];
 const maskSecret = (value: string) => value.length <= 10 ? '***' : `${value.slice(0, 6)}***${value.slice(-4)}`;
 async function settingsMap(db: any): Promise<Map<string, string>> {
   // 重试一次：冷启动时数据库连接偶发抖动，若直接回落环境变量可能用到已失效的旧密钥
@@ -183,6 +183,29 @@ async function settingsMap(db: any): Promise<Map<string, string>> {
     }
   }
   return new Map(); // 仍失败才回落环境变量
+}
+
+// MVP 参考分的防守权重：数据库配置优先（app_settings.MVP_DEF_WEIGHTS），环境变量兜底，最后回默认 0.5/0.5。
+// 支持两种写法："0.5,0.5"（抢断,盖帽）或 {"stl":0.5,"blk":0.5}；非法值一律回默认，避免配错把榜单算崩
+const MVP_DEF_DEFAULT = { stl: 0.5, blk: 0.5 };
+function parseDefWeights(settings: Map<string, string>): { stl: number; blk: number } {
+  const raw = (settings.get('MVP_DEF_WEIGHTS') ?? process.env.MVP_DEF_WEIGHTS ?? '').trim();
+  if (!raw) return { ...MVP_DEF_DEFAULT };
+  let stl: unknown, blk: unknown;
+  try {
+    if (raw.startsWith('{')) {
+      const obj = JSON.parse(raw);
+      stl = obj?.stl; blk = obj?.blk;
+    } else {
+      const parts = raw.split(/[,，/\s]+/).filter(Boolean);
+      stl = parts[0]; blk = parts[1];
+    }
+  } catch { return { ...MVP_DEF_DEFAULT }; }
+  const norm = (value: unknown, fallback: number) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 0 && n <= 3 ? n : fallback;
+  };
+  return { stl: norm(stl, MVP_DEF_DEFAULT.stl), blk: norm(blk, MVP_DEF_DEFAULT.blk) };
 }
 
 // 通道健康缓存（同一函数实例内）：失效/限流的通道短暂跳过，避免每次请求都白等
@@ -444,7 +467,7 @@ export default async (request: Request) => {
         db.select().from(seasons).orderBy(desc(seasons.startsOn)),
         archiveCompletedMonths(records),
       ]);
-      const payload = { games: records, players: aggregate(records), seasons: seasonRows, honors, tournaments: await db.select().from(tournaments).orderBy(desc(tournaments.date), desc(tournaments.id)), roundImages: await listRoundImages(), tournamentImages: await listTournamentImages() };
+      const payload = { games: records, players: aggregate(records), seasons: seasonRows, honors, tournaments: await db.select().from(tournaments).orderBy(desc(tournaments.date), desc(tournaments.id)), roundImages: await listRoundImages(), tournamentImages: await listTournamentImages(), mvpDefWeights: parseDefWeights(await settingsMap(db)) };
       // 公开读加边缘缓存：2 分钟新鲜 + 10 分钟回源宽限，高峰访问不再反复唤醒数据库；后台读保持实时
       // 防扒密封：未持管理员令牌的公开读一律加密输出（curl/爬虫直接请求只能拿到密文）；后台与脚本带令牌仍取明文
       if (publicRead) {
