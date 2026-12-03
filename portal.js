@@ -298,28 +298,55 @@ async function unsealPayload(sealed) {
   return JSON.parse(new TextDecoder().decode(plain));
 }
 
-async function api(path, options = {}) {
+// 单次请求：失败时抛出带 retryable 标记的错误，交给上层决定是否重试
+async function requestOnce(path, options) {
   const headers = { 'Content-Type': 'application/json', ...options.headers };
   if (isAdmin && sessionToken()) headers.Authorization = `Bearer ${sessionToken()}`;
   const response = await fetch(`/api/${path}`, {
     ...options, credentials: 'same-origin', cache: 'no-store', headers,
-  });
-  let data = await response.json().catch(() => ({ error:
-    response.status === 413 ? '图片请求过大，请裁剪后重试' :
-    response.status === 429 ? '服务繁忙，请稍后重试' :
-    [502, 504].includes(response.status) ? '服务响应超时，请稍后重试，当前草稿已保留' :
-    '数据服务响应异常，请稍后重试',
-  }));
-  if (response.ok && data && typeof data.sealed === 'string') {
+  }).catch(cause => { const error = new Error('网络连接失败，请检查网络后重试'); error.retryable = true; error.cause = cause; throw error; });
+  let data = await response.json().catch(() => null);
+  // 边缘节点偶尔返回纯文本 404/5xx（如 "Not Found - Request ID ..."）：按可重试处理，不当成业务错误
+  const nonJson = data === null;
+  if (nonJson) {
+    const error = new Error(
+      response.status === 413 ? '图片请求过大，请裁剪后重试' :
+      response.status === 429 ? '服务繁忙，请稍后重试' :
+      [502, 503, 504].includes(response.status) ? '服务响应超时，请稍后重试，当前草稿已保留' :
+      `数据服务响应异常（HTTP ${response.status}），请稍后重试`,
+    );
+    error.status = response.status;
+    error.retryable = response.status >= 500 || response.status === 404 || response.status === 429;
+    throw error;
+  }
+  if (response.ok && typeof data.sealed === 'string') {
     try { data = await unsealPayload(data.sealed); }
     catch { const error = new Error('数据解密失败，请刷新页面重试'); error.status = response.status; throw error; }
   }
   if (!response.ok) {
-    const error = new Error(data.error || (response.status === 413 ? '图片请求过大，请压缩后重试' : response.status === 429 ? '服务繁忙，请稍后重试' : [502, 504].includes(response.status) ? '服务响应超时，请稍后重试，当前草稿已保留' : '请求失败，请稍后重试'));
+    const error = new Error(data.error || (response.status === 413 ? '图片请求过大，请压缩后重试' : response.status === 429 ? '服务繁忙，请稍后重试' : [502, 503, 504].includes(response.status) ? '服务响应超时，请稍后重试，当前草稿已保留' : `请求失败（HTTP ${response.status}），请稍后重试`));
     error.status = response.status;
+    error.retryable = response.status >= 500 || response.status === 429;
     throw error;
   }
   return data;
+}
+
+// 读请求（GET）自动重试：ol255.netlify.app 的边缘路由偶发返回 404 纯文本页（约 1/4 概率），
+// 一次失败就让整块功能报错太脆，这里退避重试 2 次，写请求不重试以免重复提交
+async function api(path, options = {}) {
+  const method = String(options.method || 'GET').toUpperCase();
+  const attempts = method === 'GET' ? 3 : 1;
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try { return await requestOnce(path, options); }
+    catch (error) {
+      lastError = error;
+      if (!error.retryable || attempt === attempts) throw error;
+      await new Promise(resolve => setTimeout(resolve, 200 * attempt));
+    }
+  }
+  throw lastError;
 }
 
 let nicknameChoices = [];

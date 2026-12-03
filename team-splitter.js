@@ -31,8 +31,12 @@ export function initializeTeamSplitter(api, escapeHtml) {
   const parseManual = raw => Object.fromEntries(raw.split('\n').map(l => l.split('=').map(x => x.trim())).filter(p => p[0] && Number.isFinite(Number(p[1]))).map(p => [p[0], Number(p[1])]));
 
   async function ensureData() {
-    if (!games) { const d = await api('admin/games'); games = d.games; }
-    if (!tournaments) { const d = await api('admin/tournaments'); tournaments = d.tournaments || []; }
+    if (!games) {
+      const d = await api('admin/games');
+      if (!Array.isArray(d?.games) || !d.games.length) throw new Error('暂时拿不到比赛数据，请稍后重试');
+      games = d.games;
+    }
+    if (!tournaments) { const d = await api('admin/tournaments'); tournaments = d?.tournaments || []; }
   }
 
   // 名字容错：精确匹配 → 唯一包含匹配（如「凯」→「小凯」）
