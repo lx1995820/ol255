@@ -34201,7 +34201,7 @@
           "西瓜"
         ],
         [
-          "凯",
+          "小凯",
           "电网",
           "老黑",
           "山王",
@@ -34213,7 +34213,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 1,
+      "revision": 2,
       "createdAt": "2026-12-03T01:35:27.949Z"
     },
     {
@@ -34888,7 +34888,7 @@
         [
           "k",
           "骚九",
-          "亦辰",
+          "VAE",
           "淡然",
           "收徒"
         ],
@@ -35196,7 +35196,7 @@
           "stl": 1,
           "card": null,
           "result": "L",
-          "nickname": "亦辰",
+          "nickname": "VAE",
           "roundNumber": 3
         },
         {
@@ -35306,7 +35306,7 @@
           "stl": 0,
           "card": null,
           "result": "L",
-          "nickname": "亦辰",
+          "nickname": "VAE",
           "roundNumber": 4
         },
         {
@@ -36116,7 +36116,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 5,
+      "revision": 6,
       "createdAt": "2026-11-30T17:17:02.699Z"
     },
     {
@@ -36136,7 +36136,7 @@
           "梅西",
           "猪咪",
           "轩少",
-          "亦辰",
+          "VAE",
           "建国"
         ],
         [
@@ -36159,7 +36159,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 2,
+      "revision": 3,
       "createdAt": "2026-11-30T16:50:02.857Z"
     },
     {
@@ -37119,7 +37119,7 @@
           "板王",
           "阿sir",
           "13",
-          "憶辰"
+          "VAE"
         ]
       ],
       "mvp": "东东",
@@ -38508,7 +38508,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 9,
+      "revision": 10,
       "createdAt": "2026-11-25T18:37:45.398Z"
     },
     {
@@ -38534,7 +38534,7 @@
         [
           "淡然",
           "小凯",
-          "一辰",
+          "VAE",
           "雨落",
           "蛋面"
         ],
@@ -39782,7 +39782,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 10,
+      "revision": 11,
       "createdAt": "2026-11-24T18:01:09.024Z"
     },
     {
@@ -40602,7 +40602,7 @@
         [
           "君安",
           "西瓜",
-          "憶辰",
+          "VAE",
           "蛋面",
           "收徒"
         ]
@@ -40713,7 +40713,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 4,
+      "revision": 5,
       "createdAt": "2026-11-24T10:09:13.347Z"
     },
     {
@@ -42571,7 +42571,7 @@
       "podium": [
         [
           "小凯",
-          "憶辰",
+          "VAE",
           "骑马砍僵尸",
           "白云",
           "收徒"
@@ -42860,7 +42860,7 @@
           "reb": 0,
           "stl": 1,
           "result": "W",
-          "nickname": "憶辰",
+          "nickname": "VAE",
           "roundNumber": 3
         },
         {
@@ -42900,7 +42900,7 @@
           "reb": 1,
           "stl": 3,
           "result": "W",
-          "nickname": "憶辰",
+          "nickname": "VAE",
           "roundNumber": 4
         },
         {
@@ -43000,7 +43000,7 @@
           "reb": 0,
           "stl": 1,
           "result": "W",
-          "nickname": "憶辰",
+          "nickname": "VAE",
           "roundNumber": 5
         },
         {
@@ -43100,7 +43100,7 @@
           "reb": 0,
           "stl": 3,
           "result": "W",
-          "nickname": "憶辰",
+          "nickname": "VAE",
           "roundNumber": 6
         },
         {
@@ -43497,7 +43497,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 1,
+      "revision": 2,
       "createdAt": "2026-11-19T11:34:01.300Z"
     }
   ],
