@@ -34409,12 +34409,212 @@
           "result": "L",
           "nickname": "大黑",
           "roundNumber": 2
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 19,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "k",
+          "roundNumber": 3
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "阿sir",
+          "roundNumber": 3
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 1,
+          "stl": 3,
+          "result": "L",
+          "nickname": "轩少",
+          "roundNumber": 3
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 4,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "收徒",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 0,
+          "reb": 6,
+          "stl": 1,
+          "result": "L",
+          "nickname": "晴空",
+          "roundNumber": 3
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 17,
+          "reb": 0,
+          "stl": 0,
+          "result": "W",
+          "nickname": "摘金",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 4,
+          "reb": 1,
+          "stl": 1,
+          "result": "W",
+          "nickname": "牛子",
+          "roundNumber": 3
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 8,
+          "reb": 0,
+          "stl": 0,
+          "result": "W",
+          "nickname": "泉英俊",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 4,
+          "reb": 7,
+          "stl": 0,
+          "result": "W",
+          "nickname": "西瓜",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 2,
+          "pts": 4,
+          "reb": 11,
+          "stl": 1,
+          "result": "W",
+          "nickname": "骚九",
+          "roundNumber": 3
+        },
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 18,
+          "reb": 0,
+          "stl": 1,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 0,
+          "result": "W",
+          "nickname": "阿sir",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 1,
+          "result": "W",
+          "nickname": "轩少",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 0,
+          "reb": 3,
+          "stl": 0,
+          "result": "W",
+          "nickname": "收徒",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 2,
+          "pts": 8,
+          "reb": 14,
+          "stl": 1,
+          "result": "W",
+          "nickname": "晴空",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 14,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "摘金",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "牛子",
+          "roundNumber": 4
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "泉英俊",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "西瓜",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 1,
+          "pts": 2,
+          "reb": 10,
+          "stl": 0,
+          "result": "L",
+          "nickname": "骚九",
+          "roundNumber": 4
         }
       ],
       "bracket": {
         "rounds": []
       },
-      "revision": 4,
+      "revision": 5,
       "createdAt": "2026-12-03T01:35:27.949Z"
     },
     {
@@ -44176,6 +44376,14 @@
     {
       "tournamentId": 16,
       "index": 2
+    },
+    {
+      "tournamentId": 16,
+      "index": 3
+    },
+    {
+      "tournamentId": 16,
+      "index": 4
     },
     {
       "tournamentId": 2,
