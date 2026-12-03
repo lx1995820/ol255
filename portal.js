@@ -332,11 +332,11 @@ async function requestOnce(path, options) {
   return data;
 }
 
-// 读请求（GET）自动重试：ol255.netlify.app 的边缘路由偶发返回 404 纯文本页（约 1/4 概率），
-// 一次失败就让整块功能报错太脆，这里退避重试 2 次，写请求不重试以免重复提交
+// 读请求（GET）自动重试：ol255.netlify.app 的边缘路由偶发返回 404 纯文本页（实测约 3 成概率），
+// 一次失败就让整块功能报错太脆，这里退避重试 3 次，写请求不重试以免重复提交
 async function api(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
-  const attempts = method === 'GET' ? 3 : 1;
+  const attempts = method === 'GET' ? 4 : 1;
   let lastError;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try { return await requestOnce(path, options); }
