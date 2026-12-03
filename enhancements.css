@@ -939,3 +939,7 @@ td.no-thumb{width:62px}
 .card input:not([type=checkbox]):not([type=file]):focus,.card select:focus,.card textarea:focus{border-color:var(--orange)}
 .card label{color:#888;font-size:10px}
 .card label.inline-check{color:var(--ink);font-size:13px}
+
+/* 名次空缺（如冠军席位作废）：保留档位但标明空缺，避免误读为漏录 */
+.tournament-podium .honor-item.is-vacant{border-style:dashed;opacity:.72}
+.tournament-podium .honor-item.is-vacant .empty{margin:0;font-size:13px;letter-spacing:.08em}

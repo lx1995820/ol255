@@ -21,7 +21,7 @@ export function renderTournamentSection(tournaments, escapeHtml, ratingButton, i
     const hasRecords=tournament.records.length>0;
     const meta=hasRecords?`${new Set(tournament.records.map(r=>r.roundNumber)).size} 场 · ${players.length} 位选手 · ${tournament.status==='completed'?'已结束':'进行中，统计持续更新'}`:`${tournament.status==='completed'?'已结束':'进行中'} · 名次已定，逐场数据未录入`;
     content.innerHTML=`<div class="tournament-banner"><div><p class="eyebrow">${tournament.status==='completed'?'FINAL RESULTS':'LIVE TOURNAMENT'}</p><h3>${escapeHtml(tournament.name)}</h3><p>${escapeHtml(tournament.date)} · ${meta}</p></div><div class="tournament-mvp"><small>赛事 MVP</small><strong>${escapeHtml(tournament.mvp||'待公布')}</strong>${tournament.mvp ? ratingButton(tournament.mvp) : ''}${mvp?`<div class="mvp-stats">${statKeys.map(k=>`<span>${statLabels[k]} <b>${mvp[k].toFixed(1)}</b></span>`).join('')}</div>`:''}</div></div>
-      <div class="tournament-podium">${['冠军','亚军','季军','殿军'].map((title,i)=>tournament.podium[i]?`<article class="honor-item ${i===0?'gold-winner':''}"><p class="eyebrow">0${i+1} / ${title}</p><h3>${title}阵容</h3>${tournament.podium[i].map(name=>`<div class="archived-player"><strong>${escapeHtml(name)}</strong>${ratingButton(name)}</div>`).join('')}</article>`:'').join('')}</div>
+      <div class="tournament-podium">${['冠军','亚军','季军','殿军'].map((title,i)=>{const team=tournament.podium[i];if(!Array.isArray(team))return '';if(!team.length)return `<article class="honor-item is-vacant"><p class="eyebrow">0${i+1} / ${title}</p><h3>${title}阵容</h3><p class="empty">本届空缺</p></article>`;return `<article class="honor-item ${i===0?'gold-winner':''}"><p class="eyebrow">0${i+1} / ${title}</p><h3>${title}阵容</h3>${team.map(name=>`<div class="archived-player"><strong>${escapeHtml(name)}</strong>${ratingButton(name)}</div>`).join('')}</article>`;}).join('')}</div>
       <div class="tournament-bracket"><div class="section-kicker">BO3 ELIMINATION · 对战赛程</div><div class="bracket-scroll">${bracket||'<p class="empty">暂未录入淘汰赛树。</p>'}</div></div>${shotsHtml}${hasRecords?`<div class="tournament-records"><p class="field-help">本届有几场就展示几场，不设 20 场门槛；场均榜展示前五。</p><div class="honor-grid">${statKeys.map(k=>`<article class="honor-item"><h3>场均${statLabels[k]} · TOP 5</h3><ol class="record-list">${players.sort((a,b)=>b[k]-a[k]||b.games-a.games||a.nickname.localeCompare(b.nickname,'zh-CN')).slice(0,5).map((p,i)=>`<li class="${i===0?'gold-winner':''}"><div><strong>${escapeHtml(p.nickname)}</strong><small>${p.games} 场</small>${ratingButton(p.nickname)}</div><b>${p[k].toFixed(1)}</b></li>`).join('')}</ol></article>`).join('')}</div><div class="single-records"><h3>单场最高记录</h3>${statKeys.map(k=>`<div><strong>${statLabels[k]}</strong>${best[k].slice(0,5).map(p=>`<span>${escapeHtml(p.nickname)} <b>${p.records[k]}</b></span>`).join('')}</div>`).join('')}</div></div>`:'<p class="empty">本届只记录了最终名次与 MVP，逐场数据未录入。</p>'}`;
   };
   chooser.onchange=render;render();
@@ -118,7 +118,11 @@ export function initializeTournamentAdmin(api, escapeHtml) {
     const submitLabel=submitButton.textContent;
     const records=[...tbody.rows].map(tr=>Object.fromEntries([...tr.querySelectorAll('[data-key]')].map(input=>[input.dataset.key,input.value])));
     let bracket={rounds:[]}; try { if(field('bracket').value.trim()) bracket=JSON.parse(field('bracket').value); } catch { message.textContent='保存失败：淘汰赛树 JSON 格式不正确'; saving=false; return; }
-    const payload={name:field('name').value,date:field('date').value,status:field('status').value,mvp:field('mvp').value,podium:[0,1,2,3].map(i=>field(`podium${i}`).value.split('\n').map(n=>n.trim()).filter(Boolean)).filter(team=>team.length),records,bracket};
+    // 名次按位置保存：允许某一档空缺（如冠军席位作废），只裁掉末尾空档，中间空档必须保留位置
+    const rawTeams=[0,1,2,3].map(i=>field(`podium${i}`).value.split('\n').map(n=>n.trim()).filter(Boolean));
+    let lastFilled=-1; rawTeams.forEach((team,i)=>{ if(team.length) lastFilled=i; });
+    const podium=rawTeams.slice(0,Math.max(lastFilled+1,3));
+    const payload={name:field('name').value,date:field('date').value,status:field('status').value,mvp:field('mvp').value,podium,records,bracket};
     const endpoint=current?`admin/tournaments/${current.id}`:'admin/tournaments';
     const method=current?'PUT':'POST';
     root.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);

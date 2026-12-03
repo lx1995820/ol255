@@ -149,8 +149,9 @@ export function parseTournament(body: any): TournamentParse {
   // 只校验场次结构完整；records 允许是部分场次（如只有某队的比赛视角），领奖台成员不强求全部出场；
   // 每场最多 6 人、至少 1 条记录即可（允许赛后删减、也允许只录到单边视角）；
   // records 也允许整体为空（只录名次与 MVP 的届次，如第一届淡然杯），此时自然没有场次可校验
+  // 允许某一档名次空缺（例如冠军席位作废、只保留亚季殿），但填了人的阵容仍须 5–6 人
   if (body.status==='completed') {
-    if (podium.some(team=>team.length<5 || team.length>6)) return { error: '结束赛事时，冠亚季殿军每个阵容要填 5–6 人' };
+    if (podium.some(team=>team.length!==0 && (team.length<5 || team.length>6))) return { error: '结束赛事时，已填写的名次阵容要 5–6 人；留空的档位视为空缺' };
     if ([...rounds.values()].some(r=>r.W+r.L<1)) return { error: '结束赛事时，每一场至少要有一条球员数据（可以是单边视角）' };
     if (records.length && body.mvp.trim() && !records.some(r=>r.nickname===body.mvp.trim())) return { error: `MVP「${body.mvp.trim()}」没有出现在逐场数据里，请先补录 TA 的比赛或改选 MVP` };
   }
