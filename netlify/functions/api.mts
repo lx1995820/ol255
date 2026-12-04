@@ -430,7 +430,8 @@ export default async (request: Request) => {
       return json({ alias: saved[0], nickname, aliasesForNickname: siblings.map(r => r.alias) }, 201);
     }
     if (tournamentCollection || tournamentMatch) {
-      if (request.method === 'GET' && tournamentCollection) return json({ tournaments: await db.select().from(tournaments).orderBy(desc(tournaments.date), desc(tournaments.id)) });
+      // 后台编辑页要按场次列出战绩图做「看图核对」，所以把图片索引一并返回（公开接口也带同样字段）
+      if (request.method === 'GET' && tournamentCollection) return json({ tournaments: await db.select().from(tournaments).orderBy(desc(tournaments.date), desc(tournaments.id)), images: await listTournamentImages() });
       const id = tournamentMatch ? Number(tournamentMatch[1]) : null;
       if (tournamentMatch && (!Number.isSafeInteger(id) || id! < 1)) return json({error:'锦标赛编号无效'},400);
       if (!((tournamentCollection && request.method === 'POST') || (tournamentMatch && request.method === 'PUT'))) return json({error:'不支持此请求方法'},405);

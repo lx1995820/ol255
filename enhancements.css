@@ -945,3 +945,33 @@ td.no-thumb{width:62px}
 /* 名次空缺（如冠军席位作废）：保留档位但标明空缺，避免误读为漏录 */
 .tournament-podium .honor-item.is-vacant{border-style:dashed;opacity:.72}
 .tournament-podium .honor-item.is-vacant .empty{margin:0;font-size:13px;letter-spacing:.08em}
+
+/* 锦标赛后台：战绩图对照（按场次看原图，方便边看边改草稿数据） */
+.shot-panel{margin:18px 0 4px;border:1px solid #eee;border-radius:10px;padding:14px 16px;background:#fcfbf9}
+.shot-panel-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.shot-panel-head strong{font-size:13px}
+.shot-panel-head span{color:#999;font-size:11px}
+.shot-strip{display:flex;gap:10px;overflow-x:auto;padding:10px 2px 4px}
+.shot-tile{margin:0;flex:0 0 auto;text-align:center}
+.shot-tile img{height:104px;border-radius:8px;border:1px solid var(--line,#deddd8);background:#fff;display:block;cursor:zoom-in;transition:transform .15s,border-color .15s}
+.shot-tile img:hover{transform:translateY(-2px);border-color:#e8b64c}
+.shot-tile figcaption{margin-top:6px;font-size:10px;color:#999}
+.shot-tile figcaption em{display:inline-block;margin-left:4px;padding:0 4px;border-radius:4px;background:#ffe3da;color:#d92b2b;font-style:normal;font-size:9px}
+.draft-row-actions{white-space:nowrap}
+.draft-row-actions .shot-link{color:#b0741f;margin-right:6px}
+.draft-row-actions .shot-link:hover{color:var(--orange)}
+
+/* 全屏看图：滚轮缩放、拖动平移、←/→ 切场 */
+.shot-viewer{position:fixed;inset:0;z-index:220;background:rgba(16,16,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:14px 16px 10px}
+.shot-viewer[hidden]{display:none}
+.shot-viewer-bar{width:100%;max-width:1400px;display:flex;align-items:center;justify-content:space-between;gap:12px;color:#e7e7ea}
+.shot-viewer-title{font-size:13px;font-weight:600}
+.shot-viewer-nav{display:flex;gap:8px}
+.shot-viewer-nav button{border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#e7e7ea;border-radius:6px;padding:7px 12px;font-size:11px;cursor:pointer}
+.shot-viewer-nav button:hover:not(:disabled){background:rgba(255,255,255,.16)}
+.shot-viewer-nav button:disabled{opacity:.35;cursor:default}
+.shot-viewer-stage{flex:1;width:100%;max-width:1400px;display:flex;align-items:center;justify-content:center;overflow:hidden;cursor:grab;touch-action:none}
+.shot-viewer-stage img{max-width:100%;max-height:100%;border-radius:6px;user-select:none;transform-origin:center center;transition:transform .08s linear}
+.shot-viewer-stage img.is-zoomed{transition:none}
+.shot-viewer-tip{margin:0;color:#8b8b93;font-size:10px}
+@media(max-width:800px){.shot-tile img{height:78px}.shot-viewer-tip{display:none}}

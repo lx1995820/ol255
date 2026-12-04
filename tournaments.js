@@ -1,6 +1,64 @@
 import { aggregate, statKeys, statLabels, chinaDate, mvpOutput, mvpDefWeights, weightText } from './lib/statistics.js';
 import { prepareImage, recognizeScreenshot } from './screenshot-upload.js';
 
+// 战绩图查看器：后台核对数据时放大看原图，支持滚轮缩放、放大后拖动、←/→ 切场、Esc 关闭
+// 用法：const viewer = createShotViewer(); viewer.setList([{round, label, thumb, full}]); viewer.open(0)
+function createShotViewer() {
+  const el = document.createElement('div');
+  el.className = 'shot-viewer';
+  el.hidden = true;
+  el.innerHTML = '<div class="shot-viewer-bar"><strong class="shot-viewer-title"></strong><div class="shot-viewer-nav"><button type="button" data-act="prev">← 上一场</button><button type="button" data-act="next">下一场 →</button><button type="button" data-act="close">关闭 ✕</button></div></div><div class="shot-viewer-stage"><img alt="锦标赛战绩图" draggable="false"></div><p class="shot-viewer-tip">滚轮缩放 · 放大后按住拖动 · ← / → 切场 · Esc 关闭</p>';
+  document.body.appendChild(el);
+  const stage = el.querySelector('.shot-viewer-stage');
+  const img = el.querySelector('img');
+  const title = el.querySelector('.shot-viewer-title');
+  let list = [], at = 0, scale = 1, x = 0, y = 0, drag = null;
+  const apply = () => { img.style.transform = `translate(${x}px, ${y}px) scale(${scale})`; img.classList.toggle('is-zoomed', scale > 1); };
+  const reset = () => { scale = 1; x = 0; y = 0; apply(); };
+  const show = () => {
+    const item = list[at];
+    if (!item) return;
+    title.textContent = item.label + (item.local ? '（本次识别截图，尚未上传）' : '');
+    img.src = item.full;
+    reset();
+    el.querySelector('[data-act="prev"]').disabled = at <= 0;
+    el.querySelector('[data-act="next"]').disabled = at >= list.length - 1;
+  };
+  const move = step => { const next = at + step; if (next < 0 || next >= list.length) return; at = next; show(); };
+  const onKey = event => {
+    if (event.key === 'Escape') close();
+    else if (event.key === 'ArrowLeft') move(-1);
+    else if (event.key === 'ArrowRight') move(1);
+  };
+  function close() { el.hidden = true; img.removeAttribute('src'); reset(); document.removeEventListener('keydown', onKey); }
+  const open = index => { at = Math.max(0, Math.min(index, list.length - 1)); el.hidden = false; show(); document.addEventListener('keydown', onKey); };
+  el.addEventListener('click', event => {
+    const act = event.target.closest('[data-act]');
+    if (act) { const a = act.dataset.act; if (a === 'close') close(); else move(a === 'prev' ? -1 : 1); return; }
+    if (event.target === stage) close();
+  });
+  stage.addEventListener('wheel', event => {
+    event.preventDefault();
+    const rect = stage.getBoundingClientRect();
+    const cx = event.clientX - rect.left - rect.width / 2;
+    const cy = event.clientY - rect.top - rect.height / 2;
+    const next = Math.max(1, Math.min(6, scale * (event.deltaY < 0 ? 1.18 : 0.85)));
+    if (next === 1) { x = 0; y = 0; } else { const k = next / scale; x = cx - (cx - x) * k; y = cy - (cy - y) * k; }
+    scale = next; apply();
+  }, { passive: false });
+  stage.addEventListener('pointerdown', event => { if (scale <= 1) return; drag = { x: event.clientX, y: event.clientY, ox: x, oy: y }; stage.setPointerCapture(event.pointerId); });
+  stage.addEventListener('pointermove', event => { if (!drag) return; x = drag.ox + (event.clientX - drag.x); y = drag.oy + (event.clientY - drag.y); apply(); });
+  const endDrag = () => { drag = null; };
+  stage.addEventListener('pointerup', endDrag);
+  stage.addEventListener('pointercancel', endDrag);
+  return {
+    setList(next) { list = next; if (at >= list.length) at = Math.max(0, list.length - 1); },
+    get list() { return list; },
+    open,
+    close,
+  };
+}
+
 export function renderTournamentSection(tournaments, escapeHtml, ratingButton, images = []) {
   const chooser = document.querySelector('#tournamentChoice');
   const previous = chooser.value;
@@ -60,6 +118,7 @@ export function initializeTournamentAdmin(api, escapeHtml) {
     <div class="form-grid">${['冠军','亚军','季军','殿军'].map((title,i)=>`<label>${title}阵容<textarea name="podium${i}" rows="2" placeholder="每行一个昵称，共 5 人"></textarea></label>`).join('')}</div><label>BO3 淘汰赛树（JSON · 选填，不填不影响保存）<textarea name="bracket" rows="6" placeholder='{"rounds":[{"name":"半决赛","matches":[{"a":"队伍A","b":"队伍B","aScore":2,"bScore":1,"winner":"队伍A"}]}]}'></textarea></label>
     <p class="field-help">每行填写一名选手一场的数据。同场编号相同，胜负用于区分两队，每队 5-6 人。结束赛事前每场至少 1 条记录即可（截图只有一方视角时也可以先保存，另一队后补）。删除行后需保存才生效。</p>
     <div class="tournament-ocr"><strong>截图识别锦标赛数据</strong><span>每张截图对应一场比赛，识别结果会加入下方草稿，仍需核对后保存。</span><input id="tournamentImages" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple><button type="button" class="ghost" id="recognizeTournamentImages">选择截图并识别</button><p id="tournamentOcrStatus" role="status"></p></div>
+    <div class="shot-panel" id="tournamentShots" hidden><div class="shot-panel-head"><strong>战绩图对照</strong><span id="tournamentShotsHint">点缩略图放大，逐场核对下方草稿</span></div><div class="shot-strip" id="tournamentShotStrip"></div></div>
     <div class="table-wrap"><table class="batch-table"><thead><tr><th>场次</th><th>昵称</th>${statKeys.map(k=>`<th>${statLabels[k]}</th>`).join('')}<th>胜负</th><th>操作</th></tr></thead><tbody id="tournamentDraftRows"></tbody></table></div>
     <div class="tournament-actions"><button type="button" class="ghost" id="addTournamentRound">增加一场（10 行）</button><button type="button" class="ghost" id="addTournamentRow">增加选手行</button><button class="primary" type="submit">保存本届锦标赛 →</button></div></form><p id="tournamentAdminStatus" role="status"></p>`;
   const form=root.querySelector('form'), chooser=root.querySelector('#tournamentEditorChoice'), tbody=root.querySelector('tbody');
@@ -67,10 +126,41 @@ export function initializeTournamentAdmin(api, escapeHtml) {
   const message=root.querySelector('#tournamentAdminStatus');
   let tournaments=[], current=null, saving=false, loaded=false;
   const field=name=>form.elements.namedItem(name);
+  // 战绩图对照：服务器已有图按「场次=图片序号」列出；本次识别的截图先用本地预览，保存前后都能对着改数据
+  const shotPanel=root.querySelector('#tournamentShots'), shotStrip=root.querySelector('#tournamentShotStrip'), shotHint=root.querySelector('#tournamentShotsHint');
+  const viewer=createShotViewer();
+  let serverShots=[];
+  const localShots=[];
+  const shotOwner=()=>current?String(current.id):'new';
+  const renderShots=()=>{
+    const owner=shotOwner();
+    const merged=new Map();
+    serverShots.filter(s=>String(s.tournamentId)===owner).forEach(s=>merged.set(s.index,{round:s.index,label:`第 ${s.index} 场`,thumb:`/api/tournament-image?id=${s.tournamentId}&index=${s.index}&size=thumb`,full:`/api/tournament-image?id=${s.tournamentId}&index=${s.index}&size=image`}));
+    // 本次识别的图覆盖同场次的旧图：用户正按新图核对
+    localShots.filter(s=>s.tid===owner).forEach(s=>merged.set(s.round,{round:s.round,label:`第 ${s.round} 场`,thumb:s.url,full:s.url,local:true}));
+    const list=[...merged.values()].sort((a,b)=>a.round-b.round);
+    viewer.setList(list);
+    shotPanel.hidden=!list.length;
+    shotStrip.innerHTML=list.map((s,i)=>`<figure class="shot-tile"><img loading="lazy" src="${s.thumb}" data-index="${i}" alt="${escapeHtml(s.label)}战绩图"><figcaption>${escapeHtml(s.label)}${s.local?'<em>新</em>':''}</figcaption></figure>`).join('');
+    shotStrip.querySelectorAll('img').forEach(img=>{ img.onclick=()=>viewer.open(Number(img.dataset.index)); });
+    if(list.length)shotHint.textContent=`共 ${list.length} 场截图 · 点缩略图放大，逐场核对下方草稿`;
+  };
+  const openShotForRound=round=>{
+    const index=viewer.list.findIndex(shot=>shot.round===round);
+    if(index<0){
+      shotHint.textContent=Number.isInteger(round)&&round>0?`第 ${round} 场暂无截图；先用「截图识别」加入截图，或确认该场战绩图已上传。`:'请先填写场次编号再看图。';
+      shotPanel.hidden=false;
+      shotHint.scrollIntoView({block:'nearest'});
+      return;
+    }
+    viewer.open(index);
+  };
   const appendRow=(record={})=>{
     const tr=document.createElement('tr');
-    tr.innerHTML=`<td><input data-key="roundNumber" aria-label="场次" type="number" min="1" max="10000" required value="${escapeHtml(record.roundNumber??1)}"></td><td><input data-key="nickname" aria-label="昵称" maxlength="80" required value="${escapeHtml(record.nickname??'')}"></td>${statKeys.map(k=>`<td><input data-key="${k}" aria-label="${statLabels[k]}" type="number" min="0" max="10000" required value="${escapeHtml(record[k]??'')}"></td>`).join('')}<td><select data-key="result" aria-label="胜负"><option value="W">胜</option><option value="L" ${record.result==='L'?'selected':''}>负</option></select></td><td><button type="button" class="ghost">删除行</button></td>`;
-    tr.querySelector('button').onclick=()=>tr.remove();tbody.append(tr);
+    tr.innerHTML=`<td><input data-key="roundNumber" aria-label="场次" type="number" min="1" max="10000" required value="${escapeHtml(record.roundNumber??1)}"></td><td><input data-key="nickname" aria-label="昵称" maxlength="80" required value="${escapeHtml(record.nickname??'')}"></td>${statKeys.map(k=>`<td><input data-key="${k}" aria-label="${statLabels[k]}" type="number" min="0" max="10000" required value="${escapeHtml(record[k]??'')}"></td>`).join('')}<td><select data-key="result" aria-label="胜负"><option value="W">胜</option><option value="L" ${record.result==='L'?'selected':''}>负</option></select></td><td class="draft-row-actions"><button type="button" class="ghost shot-link" title="查看本场战绩截图">看图</button><button type="button" class="ghost remove-row">删除行</button></td>`;
+    tr.querySelector('.remove-row').onclick=()=>tr.remove();
+    tr.querySelector('.shot-link').onclick=()=>openShotForRound(Number(tr.querySelector('[data-key="roundNumber"]').value));
+    tbody.append(tr);
   };
   const edit=()=>{
     current=tournaments.find(t=>String(t.id)===chooser.value)||null;
@@ -79,10 +169,11 @@ export function initializeTournamentAdmin(api, escapeHtml) {
     for(let i=0;i<4;i++)field(`podium${i}`).value=(current?.podium[i]||[]).join('\n');
     field('bracket').value=current?.bracket?.rounds?.length?JSON.stringify(current.bracket,null,2):'';
     tbody.innerHTML='';(current?.records||[]).forEach(appendRow);
+    renderShots();
     message.textContent=current?'正在编辑已保存赛事；修改后请保存。':'填写名称和日期即可启动锦标赛，随后可持续补录比赛。';
   };
   const load=async(selected=chooser.value)=>{
-    const response=await api('admin/tournaments');tournaments=response.tournaments;
+    const response=await api('admin/tournaments');tournaments=response.tournaments;serverShots=response.images||[];
     chooser.innerHTML='<option value="">新建锦标赛</option>'+tournaments.map(t=>`<option value="${t.id}">${escapeHtml(t.name)} · ${escapeHtml(t.date)}</option>`).join('');
     chooser.value=tournaments.some(t=>String(t.id)===String(selected))?String(selected):'';edit();loaded=true;
   };
@@ -132,7 +223,7 @@ export function initializeTournamentAdmin(api, escapeHtml) {
     const files=[...imagePicker.files]; if(!files.length)return;
     const date=field('date').value; let round=Math.max(0,...[...tbody.querySelectorAll('[data-key="roundNumber"]')].map(input=>Number(input.value)||0))+1;
     ocrButton.disabled=true; ocrStatus.textContent=`正在识别 ${files.length} 张截图…`;
-    try { for(const file of files) { const image=await prepareImage(file); const data=await recognizeScreenshot(api,image,statKeys); data.rows.forEach(row=>appendRow({...row,roundNumber:round})); round++; } ocrStatus.textContent='识别完成，请核对下方数据及场次后保存。'; }
+    try { for(const file of files) { const image=await prepareImage(file); const data=await recognizeScreenshot(api,image,statKeys); data.rows.forEach(row=>appendRow({...row,roundNumber:round})); localShots.push({tid:shotOwner(),round,url:URL.createObjectURL(file)}); renderShots(); round++; } ocrStatus.textContent='识别完成，请核对下方数据及场次后保存；可在上方「战绩图对照」逐场放大比对。'; }
     catch(error) { ocrStatus.textContent=`识别失败：${error.message}`; } finally { imagePicker.value=''; ocrButton.disabled=false; }
   };
   form.onsubmit=async event=>{
@@ -146,6 +237,7 @@ export function initializeTournamentAdmin(api, escapeHtml) {
     let lastFilled=-1; rawTeams.forEach((team,i)=>{ if(team.length) lastFilled=i; });
     const podium=rawTeams.slice(0,Math.max(lastFilled+1,3));
     const payload={name:field('name').value,date:field('date').value,status:field('status').value,mvp:field('mvp').value,podium,records,bracket};
+    const previousOwner=shotOwner();
     const endpoint=current?`admin/tournaments/${current.id}`:'admin/tournaments';
     const method=current?'PUT':'POST';
     root.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=true);
@@ -161,6 +253,8 @@ export function initializeTournamentAdmin(api, escapeHtml) {
       const body={...payload,...(current?{revision}:{})};
       const response=await api(endpoint,{method,body:JSON.stringify(body)});
       const saved=response.tournament;
+      // 新建赛事保存后，把「本次识别」的本地截图挂到新赛事下，编辑时仍能按场次对照
+      if(previousOwner==='new')localShots.forEach(shot=>{ if(shot.tid==='new') shot.tid=String(saved.id); });
       tournaments=[saved,...tournaments.filter(t=>String(t.id)!==String(saved.id))];
       chooser.innerHTML='<option value="">新建锦标赛</option>'+tournaments.map(t=>`<option value="${t.id}">${escapeHtml(t.name)} · ${escapeHtml(t.date)}</option>`).join('');
       chooser.value=String(saved.id);edit();
