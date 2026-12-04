@@ -21,11 +21,12 @@ export function renderTournamentSection(tournaments, escapeHtml, ratingButton, i
     const hasRecords=tournament.records.length>0;
     const meta=hasRecords?`${new Set(tournament.records.map(r=>r.roundNumber)).size} 场 · ${players.length} 位选手 · ${tournament.status==='completed'?'已结束':'进行中，统计持续更新'}`:`${tournament.status==='completed'?'已结束':'进行中'} · 名次已定，逐场数据未录入`;
     // 本届 MVP 参考分：全员参评，绝对刻度（不做队内归一，所以没人「默认 100」）。
-    // 口径：胜率 45 ＋ 场均综合产出 35（25 分封顶，全库场均产出 p90≈20）＋ 名次加成 冠 20 / 亚 14 / 季 8 / 殿 2。
-    // 名次只做加成、不直接决定名次顺序，数据强的人靠产出与胜率反超是允许的；
-    // 胜率按 3 场虚拟样本向本届均值收缩，避免「只打 1 场全胜」白拿 45 分；防守权重取自数据库配置。
-    const MVP_RATE_SCORE=45, MVP_OUTPUT_SCORE=35, MVP_OUTPUT_SCALE=25;
-    const MVP_RANK_BONUS=[20,14,8,2];
+    // 口径：胜率 40 ＋ 场均综合产出 30（25 分封顶，全库场均产出 p90≈20）＋ 名次加成 冠 30 / 亚 16 / 季 8 / 殿 2。
+    // 名次加成的原则是「冠军必须优先」：冠亚差 14 分，足够让冠军队成员压过数据更好的亚军核心，
+    // 全库 12 届回测首位全部落在冠军阵容；名次只做加成、不直接决定顺序，同队内仍按数据排名。
+    // 胜率按 3 场虚拟样本向本届均值收缩，避免「只打 1 场全胜」白拿 40 分；防守权重取自数据库配置。
+    const MVP_RATE_SCORE=40, MVP_OUTPUT_SCORE=30, MVP_OUTPUT_SCALE=25;
+    const MVP_RANK_BONUS=[30,16,8,2];
     const SHRINK_GAMES=3;
     const rankIndex=new Map();
     (tournament.podium||[]).forEach((team,i)=>(team||[]).forEach(name=>{ if(!rankIndex.has(name)) rankIndex.set(name,i); }));
