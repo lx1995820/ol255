@@ -47,3 +47,10 @@
   for = "/api/*"
   [headers.values]
     X-Robots-Tag = "noindex, nofollow"
+
+# Service Worker 必须每次回源校验，否则更新要等 24 小时
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Service-Worker-Allowed = "/"

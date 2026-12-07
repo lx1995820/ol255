@@ -6,6 +6,15 @@ import { initializeAliasesAdmin } from './aliases-admin.js';
 import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput, mvpDefWeights, setMvpDefWeights, weightText } from './lib/statistics.js';
 import { initializePlayerComments, stars } from './player-comments.js';
 
+// 应用外壳兜底：ol255.netlify.app 这个共享子域在 Netlify 部分边缘节点上偶发 404（约 3 成），
+// 属于域名映射问题，页面代码没问题。装一个 Service Worker 缓存外壳，打开过一次之后
+// 再遇到 404 也能正常进站；接口请求仍走下方 api() 自带的重试逻辑，不经过缓存。
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => {});
+  });
+}
+
 // 自建管理员会话（替代 Netlify Identity）：localStorage 存 12 小时令牌，随 Authorization 头发送
 const SESSION_KEY = 'court_admin_session';
 const sessionToken = () => { try { return localStorage.getItem(SESSION_KEY) || ''; } catch { return ''; } };
