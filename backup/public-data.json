@@ -34174,6 +34174,160 @@
   ],
   "tournaments": [
     {
+      "id": 22,
+      "name": "第一届电戴联合杯",
+      "date": "2026-12-07",
+      "status": "completed",
+      "podium": [
+        [
+          "小凯",
+          "东东",
+          "君安",
+          "池瞑",
+          "阿sir"
+        ],
+        [
+          "k",
+          "电网",
+          "鸭子",
+          "VAE",
+          "收徒"
+        ],
+        [
+          "泉英俊",
+          "轩少",
+          "战火",
+          "13",
+          "我爱罗"
+        ],
+        [
+          "老戴",
+          "梅西",
+          "骚九",
+          "淡然",
+          "一马"
+        ]
+      ],
+      "mvp": "小凯",
+      "records": [
+        {
+          "ast": 8,
+          "blk": 0,
+          "pts": 4,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "泉英俊",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "我爱罗",
+          "roundNumber": 1
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 23,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "轩少",
+          "roundNumber": 1
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 10,
+          "reb": 18,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 1
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 2,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "13",
+          "roundNumber": 1
+        },
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 6,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "老戴",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 11,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "梅西",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 2,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "淡然",
+          "roundNumber": 1
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 5,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "一马",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 7,
+          "reb": 7,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "骚九",
+          "roundNumber": 1
+        }
+      ],
+      "bracket": {
+        "rounds": []
+      },
+      "revision": 2,
+      "createdAt": "2026-12-08T02:37:33.935Z"
+    },
+    {
       "id": 20,
       "name": "第二届收徒杯",
       "date": "2026-12-05",
@@ -46745,6 +46899,10 @@
     {
       "tournamentId": 20,
       "index": 7
+    },
+    {
+      "tournamentId": 22,
+      "index": 1
     },
     {
       "tournamentId": 2,
