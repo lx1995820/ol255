@@ -468,12 +468,13 @@ export default async (request: Request) => {
         db.select().from(seasons).orderBy(desc(seasons.startsOn)),
         archiveCompletedMonths(records),
       ]);
-      const payload = { games: records, players: aggregate(records), seasons: seasonRows, honors, tournaments: await db.select().from(tournaments).orderBy(desc(tournaments.date), desc(tournaments.id)), roundImages: await listRoundImages(), tournamentImages: await listTournamentImages(), mvpDefWeights: parseDefWeights(await settingsMap(db)) };
+      const deployUrl = String(process.env.DEPLOY_URL || process.env.DEPLOY_PRIME_URL || '').replace(/\/+$/, '');
+      const payload = { games: records, players: aggregate(records), seasons: seasonRows, honors, tournaments: await db.select().from(tournaments).orderBy(desc(tournaments.date), desc(tournaments.id)), roundImages: await listRoundImages(), tournamentImages: await listTournamentImages(), mvpDefWeights: parseDefWeights(await settingsMap(db)), deployUrl };
       // 公开读加边缘缓存：2 分钟新鲜 + 10 分钟回源宽限，高峰访问不再反复唤醒数据库；后台读保持实时
       // 防扒密封：未持管理员令牌的公开读一律加密输出（curl/爬虫直接请求只能拿到密文）；后台与脚本带令牌仍取明文
       if (publicRead) {
         const body = sealEnabled() && !verifyAdminToken(request.headers.get('authorization')) ? sealPayload(payload) : payload;
-        return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120, stale-while-revalidate=600', 'X-Robots-Tag': 'noindex, nofollow' } });
+        return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120, stale-while-revalidate=600', 'X-Robots-Tag': 'noindex, nofollow', 'Access-Control-Allow-Origin': '*' } });
       }
       return json(payload);
     }
