@@ -29,3 +29,20 @@ Pretty URLs are explicitly disabled to keep `/admin.html` stable and avoid confl
 Public player averages include all records; monthly awards filter the current month. Original numeric IDs are preserved by the import migration and the database identity sequence is advanced past them. Runtime inserts use the database-generated identity rather than timestamps.
 
 Do not run local build, test, type-check, or development-server commands in this environment; platform deployment validates the project. Read the relevant Netlify skill before implementing platform features. The Identity activation marker in `.netlify/features/` must remain tracked.
+
+## 发版后必做：写入备用域（404 兜底）
+
+Netlify 的新函数运行时**不注入** `DEPLOY_ID` / `DEPLOY_URL`（实测只有 `URL` 和 `SITE_NAME`），所以部署专属域必须在发版后写进后台配置，`/api/public` 才能把它下发给前端做兜底：
+
+```
+# 1) 记住 deploy 输出里的 Unique deploy URL，例如 https://6b1912...--ol255.netlify.app
+# 2) 登录拿 token
+curl -s -X POST "$DEPLOY/api/admin/login" -H 'Content-Type: application/json' \
+  -H "Origin: $DEPLOY" -d '{"email":"<管理员邮箱>","password":"<密码>"}'
+# 3) 写 ALT_ORIGINS（明文配置项，改完即时生效，无需再次部署）
+curl -s -X POST "$DEPLOY/api/admin/settings" -H "Authorization: Bearer <token>" \
+  -H 'Content-Type: application/json' -H "Origin: $DEPLOY" \
+  -d '{"key":"ALT_ORIGINS","value":"<Unique deploy URL>","confirm":true}'
+```
+
+`/api/admin/settings` 的响应带 `deployEnv`（DEPLOY_ID/URL/SITE_NAME 等），排查兜底失效时先看这里。
