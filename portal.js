@@ -87,20 +87,32 @@ function syncRoundImages(list) {
 }
 
 // 主域 ol255.netlify.app 的边缘映射偶发失效，会直接回 "Not Found" 纯文本（图也一起白掉）。
-// 兜底：记住本次部署的专属域名（接口随数据下发），同一张图失败两次后改从部署域取。
-let deployOrigin = (() => {
-  try { return localStorage.getItem('cp-deploy-origin') || ''; } catch { return ''; }
+// 兜底：记住本次部署的专属域名（接口随数据下发 altOrigins / deployUrl），失败两次后改从部署域取。
+let deployOrigins = (() => {
+  try {
+    const raw = localStorage.getItem('cp-deploy-origins');
+    if (raw) { const arr = JSON.parse(raw); if (Array.isArray(arr)) return arr.filter(Boolean); }
+    const one = localStorage.getItem('cp-deploy-origin');
+    return one ? [one] : [];
+  } catch { return []; }
 })();
 function rememberDeployOrigin(data) {
-  const raw = typeof data?.deployUrl === 'string' ? data.deployUrl.trim() : '';
-  if (!raw) return;
+  const raw = [];
+  if (typeof data?.deployUrl === 'string') raw.push(data.deployUrl);
+  if (Array.isArray(data?.altOrigins)) raw.push(...data.altOrigins);
+  const origins = [];
+  for (const item of raw) {
+    try {
+      const origin = new URL(String(item || '').trim()).origin;
+      if (origin && origin !== location.origin && !origins.includes(origin)) origins.push(origin);
+    } catch { /* 非法地址忽略 */ }
+  }
+  if (!origins.length) return;
+  deployOrigins = origins;
   try {
-    const origin = new URL(raw).origin;
-    if (origin && origin !== location.origin) {
-      deployOrigin = origin;
-      localStorage.setItem('cp-deploy-origin', origin);
-    }
-  } catch { /* 非法地址忽略 */ }
+    localStorage.setItem('cp-deploy-origins', JSON.stringify(origins));
+    localStorage.setItem('cp-deploy-origin', origins[0]);
+  } catch { /* 隐私模式下忽略 */ }
 }
 // 截图请求失败的自动重试（捕获阶段能收到 img 的 error）：先原域重试，再从部署域取
 const IMAGE_PATHS = ['/api/round-image', '/api/tournament-image'];
@@ -112,8 +124,8 @@ document.addEventListener('error', event => {
   img.dataset.imgRetry = String(tries + 1);
   const url = new URL(img.src);
   url.searchParams.set('_r', `${Date.now().toString(36)}${tries}`);
-  if (tries >= 2 && deployOrigin && url.origin === location.origin) {
-    const fallback = new URL(deployOrigin);
+  if (tries >= 2 && deployOrigins.length && url.origin === location.origin) {
+    const fallback = new URL(deployOrigins[0]);
     url.protocol = fallback.protocol;
     url.host = fallback.host;
   }
@@ -390,8 +402,10 @@ async function api(path, options = {}) {
     }
   }
   // 公开数据全部重试失败时，再从本次部署的专属域名取一遍（主域边缘映射抽风时的兜底）
-  if (method === 'GET' && path === 'public' && !isAdmin && deployOrigin) {
-    try { return await requestOnce(path, options, deployOrigin); } catch { /* 保持原始错误 */ }
+  if (method === 'GET' && path === 'public' && !isAdmin && deployOrigins.length) {
+    for (const origin of deployOrigins.slice(0, 2)) {
+      try { return await requestOnce(path, options, origin); } catch { /* 换下一个候选域 */ }
+    }
   }
   throw lastError;
 }
