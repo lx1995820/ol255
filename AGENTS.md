@@ -46,3 +46,16 @@ curl -s -X POST "$DEPLOY/api/admin/settings" -H "Authorization: Bearer <token>" 
 ```
 
 `/api/admin/settings` 的响应带 `deployEnv`（DEPLOY_ID/URL/SITE_NAME 等），排查兜底失效时先看这里。
+
+## 主域名 ol255.com（2026-12-11 起）
+
+站点已绑定自有域名，`https://ol255.com` 是**对外主推地址**，`ol255.netlify.app` 只作历史地址保留（Netlify 不会把默认域 301 过去，用户迁移需自己换链接）。
+
+- DNS 在阿里云：`@ A 75.2.60.5`、`www CNAME ol255.netlify.app`；`www` 由 Netlify 301 到主域
+- 证书由 Netlify 自动签发并续期，覆盖 `ol255.com` 与 `www.ol255.com`
+- **404 根因已定位**：`ol255.netlify.app` 共享子域的边缘路由按连接粘滞返回 Netlify 自家 404 页，实测 `/api/public` 失败率约 53%（7/15）。自定义域名走站点级路由，实测首页 25/25、`/api/public` 15/15、`/api/ratings` 10/10 全部通过。**不要再花时间排查代码、函数或数据库。**
+- 同站校验白名单（`verifySameSiteRequest`）已含 `ol255.com` 及其子域；临时换域可设环境变量 `EXTRA_SITE_HOSTS`（逗号分隔）免改代码
+- 兜底逻辑保留但不触发：主域不 404 时 `ALT_ORIGINS` 不会用到；发版后仍按上一节写入新的 Unique deploy URL，避免兜底指向旧版前端
+
+争议记录：曾考虑提 Netlify 支持工单，结论是不必——官方支持页只对登录问题/域名转移/欺诈分流出人工入口，且修复方案在用户侧（换域名）即可完成。
+
