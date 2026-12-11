@@ -459,9 +459,15 @@ async function api(path, options = {}) {
     try { return await altLane(path, options, candidates); } catch { /* 退回主域 */ }
   }
 
-  const main = mainLane(path, options, attempts);
+  // 主域先行；250ms 还没回来才开备用线路。主域已成功/已失败时不再白打备用域，省函数调用。
+  let mainSettled = false;
+  const main = mainLane(path, options, attempts).then(
+    data => { mainSettled = true; return data; },
+    error => { mainSettled = true; throw error; },
+  );
   const alt = (async () => {
     await new Promise(resolve => setTimeout(resolve, 250));
+    if (mainSettled) return new Promise(() => {}); // 主域已有结果，备用线路不必再发
     return altLane(path, options, candidates);
   })();
   try { return await Promise.any([main, alt]); }
