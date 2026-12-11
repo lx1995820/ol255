@@ -37769,7 +37769,7 @@
           "stl": 0,
           "card": null,
           "result": "L",
-          "nickname": "收徒",
+          "nickname": "一马",
           "roundNumber": 1
         },
         {
@@ -37791,7 +37791,7 @@
           "stl": 3,
           "card": null,
           "result": "L",
-          "nickname": "君安",
+          "nickname": "收徒",
           "roundNumber": 1
         },
         {
@@ -37813,7 +37813,7 @@
           "stl": 1,
           "card": null,
           "result": "L",
-          "nickname": "一马",
+          "nickname": "君安",
           "roundNumber": 1
         },
         {
@@ -38099,7 +38099,7 @@
           "stl": 0,
           "card": null,
           "result": "L",
-          "nickname": "收徒",
+          "nickname": "一马",
           "roundNumber": 4
         },
         {
@@ -38121,7 +38121,7 @@
           "stl": 3,
           "card": null,
           "result": "L",
-          "nickname": "君安",
+          "nickname": "收徒",
           "roundNumber": 4
         },
         {
@@ -38143,7 +38143,7 @@
           "stl": 1,
           "card": null,
           "result": "L",
-          "nickname": "一马",
+          "nickname": "君安",
           "roundNumber": 4
         },
         {
@@ -38590,7 +38590,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 2,
+      "revision": 3,
       "createdAt": "2026-12-11T02:34:09.922Z"
     },
     {
