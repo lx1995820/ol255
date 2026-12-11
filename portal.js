@@ -390,6 +390,8 @@ async function requestOnce(path, options, base = '') {
     );
     error.status = response.status;
     error.retryable = response.status >= 500 || response.status === 404 || response.status === 429;
+    // 边缘节点回的纯文本 404：请求根本没进函数，写请求也可以安全重试
+    error.edgeMissing = response.status === 404;
     throw error;
   }
   if (response.ok && typeof data.sealed === 'string') {
@@ -419,7 +421,7 @@ function candidateOrigins() {
   return deployOrigins.filter(origin => origin !== location.origin).slice(0, 3);
 }
 
-async function mainLane(path, options, attempts) {
+async function mainLane(path, options, attempts, isGet) {
   let lastError;
   for (let attempt = 1; attempt <= attempts; attempt++) {
     try {
@@ -429,7 +431,9 @@ async function mainLane(path, options, attempts) {
       return data;
     } catch (error) {
       lastError = error;
-      if (!error.retryable || attempt === attempts) break;
+      // 读请求按 retryable 重试；写请求只在"边缘纯文本 404"（请求没进函数）时重试，避免重复提交
+      const retriable = error.retryable && (isGet || error.edgeMissing);
+      if (!retriable || attempt === attempts) break;
       await new Promise(resolve => setTimeout(resolve, 120 + Math.random() * 180 * attempt));
     }
   }
@@ -453,9 +457,9 @@ async function altLane(path, options, candidates) {
 async function api(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const isGet = method === 'GET';
-  const attempts = isGet ? 4 : 1;
+  const attempts = isGet ? 5 : 4;
   const candidates = isGet && !isAdmin && FALLBACK_PATHS.has(path) ? candidateOrigins() : [];
-  if (!candidates.length) return mainLane(path, options, attempts);
+  if (!candidates.length) return mainLane(path, options, attempts, isGet);
 
   // 主域近期连续 404：先走备用域，全部失败再回主域碰运气
   if (Date.now() < mainBadUntil) {
@@ -464,7 +468,7 @@ async function api(path, options = {}) {
 
   // 主域先行；250ms 还没回来才开备用线路。主域已成功/已失败时不再白打备用域，省函数调用。
   let mainSettled = false;
-  const main = mainLane(path, options, attempts).then(
+  const main = mainLane(path, options, attempts, isGet).then(
     data => { mainSettled = true; return data; },
     error => { mainSettled = true; throw error; },
   );
@@ -727,18 +731,25 @@ async function initializeAdmin() {
     button.disabled = true;
     select('#loginStatus').textContent = '正在验证账户…';
     try {
-      const res = await fetch('/api/admin/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
+      // 走统一的重试通道：主域边缘偶发 404 时自动再试几次（404 说明请求没进函数，重试不会重复提交）
+      const data = await api('admin/login', {
+        method: 'POST',
         body: JSON.stringify({ email: select('#email').value.trim(), password: select('#password').value }),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) throw Object.assign(new Error(data.error || '登录失败'), { status: res.status });
       setSession(data.token);
       resetLoginFlow();
       select('#loginStatus').textContent = '';
       await bootAdmin();
     } catch (error) {
-      select('#loginStatus').textContent = error.status === 401 ? '邮箱或密码无效，请检查后重试。' : '操作失败，请检查网络连接后重试。';
+      if (error.status === 401) {
+        select('#loginStatus').textContent = '邮箱或密码无效，请检查后重试。';
+      } else {
+        // 不再笼统说"网络问题"：把真实原因和备用入口都给出来
+        const alt = deployOrigins[0] ? `${deployOrigins[0]}/admin.html` : '';
+        select('#loginStatus').innerHTML = alt
+          ? `${escapeHtml(error.message || '登录失败')}。可点<a href="${escapeHtml(alt)}" rel="noopener">备用线路登录</a>。`
+          : escapeHtml(error.message || '登录失败，请稍后重试。');
+      }
     } finally { button.disabled = false; }
   };
   const signOut = async () => {
