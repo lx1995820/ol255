@@ -37324,6 +37324,12 @@
   ],
   "seasons": [
     {
+      "id": 2,
+      "name": "2026年12月赛季",
+      "startsOn": "2026-12-11",
+      "createdAt": "2026-12-10T16:05:21.090Z"
+    },
+    {
       "id": 1,
       "name": "2026年11月赛季",
       "startsOn": "2026-11-11",
@@ -37331,6 +37337,116 @@
     }
   ],
   "honors": [
+    {
+      "month": "2026-11",
+      "awards": [
+        {
+          "games": 88,
+          "names": [
+            "小凯"
+          ],
+          "title": "月度 MVP",
+          "value": "76.1"
+        },
+        {
+          "games": 71,
+          "names": [
+            "轩少"
+          ],
+          "title": "DPOY",
+          "value": "4.4"
+        },
+        {
+          "games": 88,
+          "names": [
+            "小凯"
+          ],
+          "title": "得分王",
+          "value": "12.6"
+        },
+        {
+          "games": 71,
+          "names": [
+            "轩少"
+          ],
+          "title": "篮板王",
+          "value": "5.3"
+        },
+        {
+          "games": 88,
+          "names": [
+            "小凯"
+          ],
+          "title": "助攻王",
+          "value": "4.1"
+        },
+        {
+          "games": 88,
+          "names": [
+            "小凯"
+          ],
+          "title": "抢断王",
+          "value": "1.9"
+        },
+        {
+          "games": 71,
+          "names": [
+            "轩少"
+          ],
+          "title": "盖帽王",
+          "value": "0.5"
+        },
+        {
+          "games": 0,
+          "names": [
+            "小凯",
+            "君安",
+            "轩少",
+            "老戴",
+            "底角"
+          ],
+          "title": "最佳一阵",
+          "value": ""
+        },
+        {
+          "games": 0,
+          "names": [
+            "骚九",
+            "白云",
+            "山王",
+            "淡然",
+            "收徒"
+          ],
+          "title": "最佳二阵",
+          "value": ""
+        },
+        {
+          "games": 0,
+          "names": [
+            "轩少",
+            "小凯",
+            "骚九",
+            "王建国",
+            "白云"
+          ],
+          "title": "最佳防守1阵",
+          "value": ""
+        },
+        {
+          "games": 0,
+          "names": [
+            "底角",
+            "山王",
+            "老戴",
+            "收徒",
+            "君安"
+          ],
+          "title": "最佳防守2阵",
+          "value": ""
+        }
+      ],
+      "createdAt": "2026-12-10T16:05:21.034Z"
+    },
     {
       "month": "2026-10",
       "awards": [
@@ -37553,6 +37669,49 @@
     }
   ],
   "tournaments": [
+    {
+      "id": 23,
+      "name": "第一届战火杯",
+      "date": "2026-12-10",
+      "status": "completed",
+      "podium": [
+        [
+          "小凯",
+          "泉英俊",
+          "梅西",
+          "王建国",
+          "鸭子"
+        ],
+        [
+          "老戴",
+          "猪咪",
+          "轩少",
+          "阿sir",
+          "乔老板"
+        ],
+        [
+          "电网",
+          "战火",
+          "白云",
+          "淡然",
+          "山王"
+        ],
+        [
+          "君安",
+          "小铭",
+          "一马",
+          "收徒",
+          "牛子"
+        ]
+      ],
+      "mvp": "",
+      "records": [],
+      "bracket": {
+        "rounds": []
+      },
+      "revision": 1,
+      "createdAt": "2026-12-11T02:34:09.922Z"
+    },
     {
       "id": 22,
       "name": "第一届电戴联合杯",
@@ -50351,6 +50510,38 @@
     {
       "tournamentId": 22,
       "index": 1
+    },
+    {
+      "tournamentId": 23,
+      "index": 1
+    },
+    {
+      "tournamentId": 23,
+      "index": 2
+    },
+    {
+      "tournamentId": 23,
+      "index": 3
+    },
+    {
+      "tournamentId": 23,
+      "index": 4
+    },
+    {
+      "tournamentId": 23,
+      "index": 5
+    },
+    {
+      "tournamentId": 23,
+      "index": 6
+    },
+    {
+      "tournamentId": 23,
+      "index": 7
+    },
+    {
+      "tournamentId": 23,
+      "index": 8
     },
     {
       "tournamentId": 2,
