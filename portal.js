@@ -89,31 +89,44 @@ function syncRoundImages(list) {
 }
 
 // 主域 ol255.netlify.app 的边缘映射偶发失效，会直接回 "Not Found" 纯文本（图也一起白掉）。
-// 兜底：记住本次部署的专属域名（接口随数据下发 altOrigins / deployUrl），失败两次后改从部署域取。
+// 兜底线路来源（按优先级合并，去重）：
+//   1. 构建期注入的 __DEPLOY_ORIGINS__（部署专属域，跟着代码一起走，第一次打开就可用）
+//   2. 接口下发的 altOrigins / deployUrl（后台可配，免发版换线路）
+//   3. localStorage 记住的上次可用线路
+const BUILTIN_DEPLOY_ORIGINS = (typeof __DEPLOY_ORIGINS__ === 'undefined' ? [] : __DEPLOY_ORIGINS__);
+function normalizeOrigin(value) {
+  try {
+    const origin = new URL(String(value || '').trim()).origin;
+    return origin && origin !== location.origin ? origin : '';
+  } catch { return ''; }
+}
 let deployOrigins = (() => {
+  const list = [];
+  const add = value => { const origin = normalizeOrigin(value); if (origin && !list.includes(origin)) list.push(origin); };
+  BUILTIN_DEPLOY_ORIGINS.forEach(add);
   try {
     const raw = localStorage.getItem('cp-deploy-origins');
-    if (raw) { const arr = JSON.parse(raw); if (Array.isArray(arr)) return arr.filter(Boolean); }
-    const one = localStorage.getItem('cp-deploy-origin');
-    return one ? [one] : [];
-  } catch { return []; }
+    if (raw) { const arr = JSON.parse(raw); if (Array.isArray(arr)) arr.forEach(add); }
+    add(localStorage.getItem('cp-deploy-origin') || '');
+  } catch { /* 隐私模式下忽略 */ }
+  return list;
 })();
 function rememberDeployOrigin(data) {
   const raw = [];
   if (typeof data?.deployUrl === 'string') raw.push(data.deployUrl);
   if (Array.isArray(data?.altOrigins)) raw.push(...data.altOrigins);
-  const origins = [];
+  const fresh = [];
   for (const item of raw) {
-    try {
-      const origin = new URL(String(item || '').trim()).origin;
-      if (origin && origin !== location.origin && !origins.includes(origin)) origins.push(origin);
-    } catch { /* 非法地址忽略 */ }
+    const origin = normalizeOrigin(item);
+    if (origin && !fresh.includes(origin)) fresh.push(origin);
   }
-  if (!origins.length) return;
-  deployOrigins = origins;
+  if (!fresh.length) return;
+  // 新线路排前面，内置与历史线路留作后备，不覆盖
+  const merged = [...fresh, ...deployOrigins.filter(origin => !fresh.includes(origin))].slice(0, 6);
+  deployOrigins = merged;
   try {
-    localStorage.setItem('cp-deploy-origins', JSON.stringify(origins));
-    localStorage.setItem('cp-deploy-origin', origins[0]);
+    localStorage.setItem('cp-deploy-origins', JSON.stringify(merged));
+    localStorage.setItem('cp-deploy-origin', merged[0]);
   } catch { /* 隐私模式下忽略 */ }
 }
 // 截图请求失败的自动重试（捕获阶段能收到 img 的 error）：先原域重试，再从部署域取
@@ -389,37 +402,70 @@ async function requestOnce(path, options, base = '') {
   return data;
 }
 
-// 读请求（GET）自动重试：ol255.netlify.app 的边缘映射会随机失效直接回纯文本 404（实测 4~5 成），
-// 一次失败就报错太脆。这里主域退避重试 5 次，同时并行开一条"部署专属域"兜底道，谁先成功用谁。
+// 读请求（GET）自动重试：ol255.netlify.app 的边缘映射会随机失效直接回纯文本 404（实测 4~5 成，
+// 有些网络下几乎 100%），一次失败就报错太脆。策略：
+//   · 主域退避重试，同时并行开"部署专属域"线路，谁先成功用谁；
+//   · 主域连续两次 404 就判定这条线路当前不可用，10 分钟内直接走备用域，不再白等；
 // 写请求不重试，避免重复提交。
+const FALLBACK_PATHS = new Set(['public', 'ratings', 'comments', 'tournaments']);
+let mainFailStreak = 0;
+let mainBadUntil = 0;
+const MAIN_BAD_WINDOW = 10 * 60 * 1000;
+
+function candidateOrigins() {
+  return deployOrigins.filter(origin => origin !== location.origin).slice(0, 3);
+}
+
+async function mainLane(path, options, attempts) {
+  let lastError;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const data = await requestOnce(path, options);
+      mainFailStreak = 0;
+      mainBadUntil = 0;
+      return data;
+    } catch (error) {
+      lastError = error;
+      if (!error.retryable || attempt === attempts) break;
+      await new Promise(resolve => setTimeout(resolve, 120 + Math.random() * 180 * attempt));
+    }
+  }
+  // 只统计"边缘 404"这种线路级故障；业务错误（如 401）不算
+  if (lastError?.status === 404) {
+    mainFailStreak += 1;
+    if (mainFailStreak >= 2) mainBadUntil = Date.now() + MAIN_BAD_WINDOW;
+  }
+  throw lastError;
+}
+
+async function altLane(path, options, candidates) {
+  let lastError;
+  for (const origin of candidates) {
+    try { return await requestOnce(path, options, origin); }
+    catch (error) { lastError = error; }
+  }
+  throw lastError;
+}
+
 async function api(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
-  const attempts = method === 'GET' ? 5 : 1;
-  const mainLane = (async () => {
-    let lastError;
-    for (let attempt = 1; attempt <= attempts; attempt++) {
-      try { return await requestOnce(path, options); }
-      catch (error) {
-        lastError = error;
-        if (!error.retryable || attempt === attempts) break;
-        await new Promise(resolve => setTimeout(resolve, 120 + Math.random() * 180 * attempt));
-      }
-    }
-    throw lastError;
+  const isGet = method === 'GET';
+  const attempts = isGet ? 4 : 1;
+  const candidates = isGet && !isAdmin && FALLBACK_PATHS.has(path) ? candidateOrigins() : [];
+  if (!candidates.length) return mainLane(path, options, attempts);
+
+  // 主域近期连续 404：先走备用域，全部失败再回主域碰运气
+  if (Date.now() < mainBadUntil) {
+    try { return await altLane(path, options, candidates); } catch { /* 退回主域 */ }
+  }
+
+  const main = mainLane(path, options, attempts);
+  const alt = (async () => {
+    await new Promise(resolve => setTimeout(resolve, 250));
+    return altLane(path, options, candidates);
   })();
-  // 公开数据有已知的部署专属域时，0.4 秒后并行再要一次，避开主域边缘抽风
-  const canFallback = method === 'GET' && path === 'public' && !isAdmin && deployOrigins.length > 0;
-  if (!canFallback) return mainLane;
-  const fallbackLane = (async () => {
-    await new Promise(resolve => setTimeout(resolve, 400));
-    let lastError;
-    for (const origin of deployOrigins.slice(0, 2)) {
-      try { return await requestOnce(path, options, origin); } catch (error) { lastError = error; }
-    }
-    throw lastError;
-  })();
-  try { return await Promise.any([mainLane, fallbackLane]); }
-  catch { return await mainLane; } // 两条都挂：抛主域错误，提示更贴近用户实际访问
+  try { return await Promise.any([main, alt]); }
+  catch { throw await main.catch(error => error); }
 }
 
 let nicknameChoices = [];
@@ -1077,7 +1123,15 @@ async function refreshPublic() {
   } catch (error) {
     publicFailStreak += 1;
     const canRetry = publicFailStreak <= 5 && !document.hidden;
-    select('#publicStatus').textContent = canRetry ? `${error.message}，正在自动重试…` : `${error.message}，可点击刷新重试。`;
+    if (canRetry) {
+      select('#publicStatus').textContent = `${error.message}，正在自动重试…`;
+    } else {
+      // 主域和所有备用线路都失败时，直接给出可用地址，用户不必对着错误干等
+      const emergency = deployOrigins[0] || '';
+      select('#publicStatus').innerHTML = emergency
+        ? `${escapeHtml(error.message)}。当前网络访问主站被拦截，可点<a href="${escapeHtml(emergency)}/" rel="noopener">备用线路</a>直接打开。`
+        : `${escapeHtml(error.message)}，可点击刷新重试。`;
+    }
     if (!allGames.length) {
       select('#leaderRows').innerHTML = '<p class="empty">暂时无法加载榜单，正在自动重试…</p>';
       select('#publicGameRows').innerHTML = '<tr><td colspan="9" class="empty">暂时无法加载场次，正在自动重试…</td></tr>';
