@@ -42,6 +42,8 @@ let aiData = { scores: new Map(), dims: new Map() };
 let historyTags = new Map();
 let activeMetric = 'pts';
 let refreshing = false;
+let publicFailStreak = 0;
+let publicRetryTimer = null;
 let savingGame = false;
 let loadTournaments;
 let ratingSummaries = [];
@@ -120,7 +122,7 @@ document.addEventListener('error', event => {
   const img = event.target;
   if (!(img instanceof HTMLImageElement) || !IMAGE_PATHS.some(p => img.src.includes(p))) return;
   const tries = Number(img.dataset.imgRetry || 0);
-  if (tries >= 5) return;
+  if (tries >= 8) return;
   img.dataset.imgRetry = String(tries + 1);
   const url = new URL(img.src);
   url.searchParams.set('_r', `${Date.now().toString(36)}${tries}`);
@@ -387,27 +389,37 @@ async function requestOnce(path, options, base = '') {
   return data;
 }
 
-// 读请求（GET）自动重试：ol255.netlify.app 的边缘路由偶发返回 404 纯文本页（实测约 3 成概率），
-// 一次失败就让整块功能报错太脆，这里退避重试 3 次，写请求不重试以免重复提交
+// 读请求（GET）自动重试：ol255.netlify.app 的边缘映射会随机失效直接回纯文本 404（实测 4~5 成），
+// 一次失败就报错太脆。这里主域退避重试 5 次，同时并行开一条"部署专属域"兜底道，谁先成功用谁。
+// 写请求不重试，避免重复提交。
 async function api(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
-  const attempts = method === 'GET' ? 4 : 1;
-  let lastError;
-  for (let attempt = 1; attempt <= attempts; attempt++) {
-    try { return await requestOnce(path, options); }
-    catch (error) {
-      lastError = error;
-      if (!error.retryable || attempt === attempts) break;
-      await new Promise(resolve => setTimeout(resolve, 200 * attempt));
+  const attempts = method === 'GET' ? 5 : 1;
+  const mainLane = (async () => {
+    let lastError;
+    for (let attempt = 1; attempt <= attempts; attempt++) {
+      try { return await requestOnce(path, options); }
+      catch (error) {
+        lastError = error;
+        if (!error.retryable || attempt === attempts) break;
+        await new Promise(resolve => setTimeout(resolve, 120 + Math.random() * 180 * attempt));
+      }
     }
-  }
-  // 公开数据全部重试失败时，再从本次部署的专属域名取一遍（主域边缘映射抽风时的兜底）
-  if (method === 'GET' && path === 'public' && !isAdmin && deployOrigins.length) {
+    throw lastError;
+  })();
+  // 公开数据有已知的部署专属域时，0.4 秒后并行再要一次，避开主域边缘抽风
+  const canFallback = method === 'GET' && path === 'public' && !isAdmin && deployOrigins.length > 0;
+  if (!canFallback) return mainLane;
+  const fallbackLane = (async () => {
+    await new Promise(resolve => setTimeout(resolve, 400));
+    let lastError;
     for (const origin of deployOrigins.slice(0, 2)) {
-      try { return await requestOnce(path, options, origin); } catch { /* 换下一个候选域 */ }
+      try { return await requestOnce(path, options, origin); } catch (error) { lastError = error; }
     }
-  }
-  throw lastError;
+    throw lastError;
+  })();
+  try { return await Promise.any([mainLane, fallbackLane]); }
+  catch { return await mainLane; } // 两条都挂：抛主域错误，提示更贴近用户实际访问
 }
 
 let nicknameChoices = [];
@@ -1031,10 +1043,12 @@ function lookup(query) {
 async function refreshPublic() {
   if (refreshing) return;
   refreshing = true;
+  clearTimeout(publicRetryTimer);
   select('#refreshPublic').disabled = true;
   select('#publicStatus').textContent = '正在同步比赛数据…';
   try {
     const [data, ratings] = await Promise.all([api('public'), api('ratings').catch(() => null)]);
+    publicFailStreak = 0;
     rememberDeployOrigin(data);
     ratingsAvailable = ratings !== null;
     ratingSummaries = ratings?.summaries ?? [];
@@ -1058,13 +1072,19 @@ async function refreshPublic() {
     renderExtras();
     lookup(select('#publicSearch').value);
     select('#publicStatus').textContent = ratingsAvailable
-      ? `已同步 · ${new Date().toLocaleTimeString('zh-CN')} · 每 30 秒自动更新`
+      ? `已同步 · ${new Date().toLocaleTimeString('zh-CN')} · 每 2 分钟自动更新`
       : '比赛数据已同步，评分暂不可用，将自动重试。';
   } catch (error) {
-    select('#publicStatus').textContent = `${error.message}，可点击刷新重试。`;
+    publicFailStreak += 1;
+    const canRetry = publicFailStreak <= 5 && !document.hidden;
+    select('#publicStatus').textContent = canRetry ? `${error.message}，正在自动重试…` : `${error.message}，可点击刷新重试。`;
     if (!allGames.length) {
-      select('#leaderRows').innerHTML = '<p class="empty">暂时无法加载榜单，请点击刷新数据。</p>';
-      select('#publicGameRows').innerHTML = '<tr><td colspan="9" class="empty">暂时无法加载场次，请点击刷新数据。</td></tr>';
+      select('#leaderRows').innerHTML = '<p class="empty">暂时无法加载榜单，正在自动重试…</p>';
+      select('#publicGameRows').innerHTML = '<tr><td colspan="9" class="empty">暂时无法加载场次，正在自动重试…</td></tr>';
+    }
+    if (canRetry) {
+      clearTimeout(publicRetryTimer);
+      publicRetryTimer = setTimeout(() => { if (!document.hidden) refreshPublic(); }, 2500 * Math.min(publicFailStreak, 3));
     }
   } finally {
     refreshing = false;
