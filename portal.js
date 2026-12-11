@@ -457,7 +457,9 @@ async function altLane(path, options, candidates) {
 async function api(path, options = {}) {
   const method = String(options.method || 'GET').toUpperCase();
   const isGet = method === 'GET';
-  const attempts = isGet ? 5 : 4;
+  // 主域实测约 45% 成功率：单次必挂。读请求按 retryable 重试，写请求只在"边缘纯文本 404"
+  // （请求根本没进函数）时重试，所以 8 次是安全的，不会重复入库。
+  const attempts = 8;
   const candidates = isGet && !isAdmin && FALLBACK_PATHS.has(path) ? candidateOrigins() : [];
   if (!candidates.length) return mainLane(path, options, attempts, isGet);
 
