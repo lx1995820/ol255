@@ -1,5 +1,4 @@
 import type { Config } from '@netlify/functions';
-import { verifyRequestOrigin } from '@netlify/identity';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '../../db/index.js';
@@ -159,7 +158,19 @@ export function parseTournament(body: any): TournamentParse {
 }
 
 function json(data: unknown, status = 200) {
-  return Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+  // 统一带 CORS：主域连接落到坏边缘节点时，前端要能换到部署专属域继续读/写
+  return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
+}
+
+// 同站校验：只认本站自己的域名（主域 ol255.netlify.app 与各部署专属域 *--ol255.netlify.app）。
+// 换域兜底时后台请求会跨源，Origin 是主域而 Host 是部署域，所以不能用"Origin 必须等于 Host"的严格校验。
+function verifySameSiteRequest(request: Request) {
+  const origin = request.headers.get('origin');
+  if (!origin) return; // 非浏览器调用（脚本/curl），由管理员令牌把关
+  let host = '';
+  try { host = new URL(origin).hostname.toLowerCase(); } catch { throw new Error('bad origin'); }
+  const ok = host === 'ol255.netlify.app' || host.endsWith('--ol255.netlify.app') || host === 'localhost' || host === '127.0.0.1';
+  if (!ok) throw new Error('bad origin');
 }
 
 // ── 视觉识别多通道路由 ──────────────────────────────────────────────
@@ -336,7 +347,7 @@ export default async (request: Request) => {
   try {
     if (!publicRead) {
       if (request.method !== 'GET') {
-        try { verifyRequestOrigin(request); }
+        try { verifySameSiteRequest(request); }
         catch { return json({ error: '不允许跨站修改数据' }, 403); }
       }
       if (!loginRoute && !verifyAdminToken(request.headers.get('authorization'))) return json({ error: '请先登录管理员账户' }, 401);

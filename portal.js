@@ -374,7 +374,8 @@ async function requestOnce(path, options, base = '') {
   // 备用线路（部署专属域）一旦预检失败就整条被浏览器拦掉。
   const headers = { ...options.headers };
   if (options.body != null && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
-  if (!base && isAdmin && sessionToken()) headers.Authorization = `Bearer ${sessionToken()}`;
+  // 换域请求（base 非空）也要带令牌，否则备用线路拿不到后台数据
+  if (isAdmin && sessionToken()) headers.Authorization = `Bearer ${sessionToken()}`;
   const response = await fetch(`${base}/api/${path}`, {
     ...options, credentials: base ? 'omit' : 'same-origin', cache: 'no-store', headers,
   }).catch(cause => { const error = new Error('网络连接失败，请检查网络后重试'); error.retryable = true; error.cause = cause; throw error; });
@@ -460,8 +461,21 @@ async function api(path, options = {}) {
   // 主域实测约 45% 成功率：单次必挂。读请求按 retryable 重试，写请求只在"边缘纯文本 404"
   // （请求根本没进函数）时重试，所以 8 次是安全的，不会重复入库。
   const attempts = 8;
-  const candidates = isGet && !isAdmin && FALLBACK_PATHS.has(path) ? candidateOrigins() : [];
+  // 后台请求也允许换域：主域连接落到坏边缘节点时，同一条连接上的重试全会失败（实测如此），
+  // 换域=换新连接，只有这样才能真的救回来。
+  const candidates = isAdmin
+    ? (path.startsWith('admin/') ? candidateOrigins() : [])
+    : (isGet && FALLBACK_PATHS.has(path) ? candidateOrigins() : []);
   if (!candidates.length) return mainLane(path, options, attempts, isGet);
+
+  // 写请求绝不并发（并发可能重复入库）：先主域重试，确认全是"边缘 404、请求没进函数"后再换域重发
+  if (!isGet) {
+    try { return await mainLane(path, options, attempts, isGet); }
+    catch (error) {
+      if (!error.edgeMissing) throw error;
+      return altLane(path, options, candidates);
+    }
+  }
 
   // 主域近期连续 404：先走备用域，全部失败再回主域碰运气
   if (Date.now() < mainBadUntil) {
@@ -470,7 +484,8 @@ async function api(path, options = {}) {
 
   // 主域先行；250ms 还没回来才开备用线路。主域已成功/已失败时不再白打备用域，省函数调用。
   let mainSettled = false;
-  const main = mainLane(path, options, attempts, isGet).then(
+  // 有备用线路时主域少试几次：同一条坏连接重试再多次也没用，早点换域
+  const main = mainLane(path, options, candidates.length ? 3 : attempts, isGet).then(
     data => { mainSettled = true; return data; },
     error => { mainSettled = true; throw error; },
   );
