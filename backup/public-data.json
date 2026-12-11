@@ -37791,7 +37791,7 @@
           "stl": 3,
           "card": null,
           "result": "L",
-          "nickname": "收徒",
+          "nickname": "君安",
           "roundNumber": 1
         },
         {
@@ -37813,7 +37813,7 @@
           "stl": 1,
           "card": null,
           "result": "L",
-          "nickname": "君安",
+          "nickname": "收徒",
           "roundNumber": 1
         },
         {
@@ -38590,7 +38590,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 3,
+      "revision": 4,
       "createdAt": "2026-12-11T02:34:09.922Z"
     },
     {
