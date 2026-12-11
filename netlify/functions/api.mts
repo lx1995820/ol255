@@ -162,14 +162,22 @@ function json(data: unknown, status = 200) {
   return Response.json(data, { status, headers: { 'Cache-Control': 'no-store', 'Access-Control-Allow-Origin': '*' } });
 }
 
-// 同站校验：只认本站自己的域名（主域 ol255.netlify.app 与各部署专属域 *--ol255.netlify.app）。
+// 同站校验：认本站拥有的所有入口域名。
+// - 自有域名 ol255.com 及其子域（2026-12-11 起启用，主推地址）
+// - 主域 ol255.netlify.app 与各部署专属域 *--ol255.netlify.app（历史地址与兜底备用域）
+// - EXTRA_SITE_HOSTS：免发版的补救开关，逗号分隔，临时换域时不用改代码
 // 换域兜底时后台请求会跨源，Origin 是主域而 Host 是部署域，所以不能用"Origin 必须等于 Host"的严格校验。
 function verifySameSiteRequest(request: Request) {
   const origin = request.headers.get('origin');
   if (!origin) return; // 非浏览器调用（脚本/curl），由管理员令牌把关
   let host = '';
   try { host = new URL(origin).hostname.toLowerCase(); } catch { throw new Error('bad origin'); }
-  const ok = host === 'ol255.netlify.app' || host.endsWith('--ol255.netlify.app') || host === 'localhost' || host === '127.0.0.1';
+  const extra = String(process.env.EXTRA_SITE_HOSTS || '')
+    .split(',').map((v) => v.trim().toLowerCase()).filter(Boolean);
+  const ok = host === 'ol255.com' || host.endsWith('.ol255.com')
+    || host === 'ol255.netlify.app' || host.endsWith('--ol255.netlify.app')
+    || host === 'localhost' || host === '127.0.0.1'
+    || extra.includes(host);
   if (!ok) throw new Error('bad origin');
 }
 
