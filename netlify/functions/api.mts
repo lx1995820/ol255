@@ -308,6 +308,19 @@ async function callVisionChannel(ch: VisionChannel, model: string, image: { medi
 export default async (request: Request) => {
   const url = new URL(request.url);
   const path = url.pathname;
+  // 跨域预检：主域 404 时前端会改从部署专属域取公开数据，浏览器先发 OPTIONS，
+  // 不回 CORS 头就会被整条拦掉（表现为"数据服务响应异常"），这里统一放行只读接口。
+  if (request.method === 'OPTIONS') {
+    return new Response(null, {
+      status: 204,
+      headers: {
+        'Access-Control-Allow-Origin': '*',
+        'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+        'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+        'Access-Control-Max-Age': '86400',
+      },
+    });
+  }
   const imageRead = path === '/api/round-image' && request.method === 'GET';
   const tournamentImageRead = path === '/api/tournament-image' && request.method === 'GET';
   const publicRead = (path === '/api/public' && request.method === 'GET') || imageRead || tournamentImageRead;

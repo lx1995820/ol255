@@ -370,7 +370,10 @@ async function unsealPayload(sealed) {
 
 // 单次请求：失败时抛出带 retryable 标记的错误，交给上层决定是否重试
 async function requestOnce(path, options, base = '') {
-  const headers = { 'Content-Type': 'application/json', ...options.headers };
+  // 只有带 body 的请求才发 Content-Type：GET 带上它会让跨域请求变成"需预检"，
+  // 备用线路（部署专属域）一旦预检失败就整条被浏览器拦掉。
+  const headers = { ...options.headers };
+  if (options.body != null && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
   if (!base && isAdmin && sessionToken()) headers.Authorization = `Bearer ${sessionToken()}`;
   const response = await fetch(`${base}/api/${path}`, {
     ...options, credentials: base ? 'omit' : 'same-origin', cache: 'no-store', headers,
