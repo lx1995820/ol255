@@ -13,28 +13,45 @@ import { sealEnabled, sealPayload } from '../../lib/seal.js';
 import { autoConfirmPending, backfillCards, matchAvatarDetailed, validPhash } from '../../lib/avatar-match.js';
 
 // ===== 自建管理员认证（替代 Netlify Identity，迁移到任何平台均可用）=====
-// 环境变量 ADMIN_ACCOUNTS：JSON，键=邮箱、值=密码，如 {"a@qq.com":"pwd1","b@qq.com":"pwd2"}
+// 账号表来源：app_settings.ADMIN_ACCOUNTS（JSON，键=邮箱、值=密码）优先，环境变量 ADMIN_ACCOUNTS 兜底。
+// 这样增删管理员、改密码走 /api/admin/settings 即可即时生效，不再需要重新部署（2026-12-14 起）。
 // 令牌 = base64url(email).过期毫秒.HMAC-SHA256 签名；签名密钥默认由账号表派生，改密码即全员令牌失效
-const adminAccounts = (): Record<string, string> => {
-  try { const parsed = JSON.parse(process.env.ADMIN_ACCOUNTS || '{}'); return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {}; } catch { return {}; }
+const parseAccounts = (raw: string | null | undefined): Record<string, string> | null => {
+  if (!raw) return null;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return null;
+    const entries = Object.entries(parsed).filter(([k, v]) => typeof k === 'string' && k.trim() && typeof v === 'string' && v);
+    return entries.length ? Object.fromEntries(entries) : null;
+  } catch { return null; }
 };
-const adminSecret = () => process.env.ADMIN_SECRET || createHmac('sha256', 'court-pulse-admin').update(JSON.stringify(adminAccounts())).digest('hex');
-const signAdminToken = (email: string) => {
+const envAdminAccounts = (): Record<string, string> => parseAccounts(process.env.ADMIN_ACCOUNTS) ?? {};
+// 数据库优先、环境变量兜底：库读取失败或账号表为空时退回环境变量，保证任何情况下管理员都登得进去
+const loadAdminAccounts = async (): Promise<Record<string, string>> => {
+  try {
+    const rows = await getDb().select().from(appSettings).where(eq(appSettings.key, 'ADMIN_ACCOUNTS'));
+    const fromDb = parseAccounts(rows?.[0]?.value as string | undefined);
+    if (fromDb) return fromDb;
+  } catch { /* 库不可用 → 兜底环境变量 */ }
+  return envAdminAccounts();
+};
+const adminSecret = (accounts: Record<string, string>) => process.env.ADMIN_SECRET || createHmac('sha256', 'court-pulse-admin').update(JSON.stringify(accounts)).digest('hex');
+const signAdminToken = (email: string, accounts: Record<string, string>) => {
   const payload = `${Buffer.from(email, 'utf8').toString('base64url')}.${Date.now() + 12 * 3600 * 1000}`;
-  return `${payload}.${createHmac('sha256', adminSecret()).update(payload).digest('base64url')}`;
+  return `${payload}.${createHmac('sha256', adminSecret(accounts)).update(payload).digest('base64url')}`;
 };
-const verifyAdminToken = (header: string | null): boolean => {
+const verifyAdminToken = (header: string | null, accounts: Record<string, string>): boolean => {
   const token = /^Bearer (.+)$/.exec(header || '')?.[1] || '';
   const parts = token.split('.');
   if (parts.length !== 3) return false;
   const payload = `${parts[0]}.${parts[1]}`;
-  const expected = createHmac('sha256', adminSecret()).update(payload).digest('base64url');
+  const expected = createHmac('sha256', adminSecret(accounts)).update(payload).digest('base64url');
   const a = Buffer.from(parts[2]), b = Buffer.from(expected);
   if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
   if (!/^\d+$/.test(parts[1]) || Number(parts[1]) < Date.now()) return false;
   let email = '';
   try { email = Buffer.from(parts[0], 'base64url').toString('utf8').trim().toLowerCase(); } catch { return false; }
-  return email.length > 3 && email in adminAccounts();
+  return email.length > 3 && email in accounts;
 };
 
 type Game = typeof games.$inferSelect;
@@ -345,12 +362,15 @@ export default async (request: Request) => {
   const publicRead = (path === '/api/public' && request.method === 'GET') || imageRead || tournamentImageRead;
   const tournamentCollection = path === '/api/admin/tournaments';
   const tournamentMatch = path.match(/^\/api\/admin\/tournaments\/(\d+)$/);
-  const extra = ['/api/admin/upload', '/api/admin/recognize', '/api/admin/import', '/api/admin/seasons', '/api/admin/rename', '/api/admin/round-image', '/api/admin/tournament-image', '/api/admin/settings', '/api/admin/avatar-match'].includes(path);
+  const extra = ['/api/admin/upload', '/api/admin/recognize', '/api/admin/import', '/api/admin/seasons', '/api/admin/rename', '/api/admin/round-image', '/api/admin/tournament-image', '/api/admin/settings', '/api/admin/avatar-match', '/api/admin/accounts'].includes(path);
   const avatarRoute = path === '/api/admin/avatars' || path === '/api/admin/avatar-label';
   const aliasRoute = path === '/api/admin/aliases';
   const collection = path === '/api/admin/games';
   const match = path.match(/^\/api\/admin\/games\/(\d+)$/);
   const loginRoute = path === '/api/admin/login';
+  // 单次请求内只读一次账号表（DB 优先），登录、鉴权、密封判定共用
+  let accountsOnce: Promise<Record<string, string>> | null = null;
+  const authAccounts = () => (accountsOnce ??= loadAdminAccounts());
   if (!publicRead && !loginRoute && !avatarRoute && !aliasRoute && !collection && !match && !extra && !tournamentCollection && !tournamentMatch) return json({ error: '接口不存在' }, 404);
   try {
     if (!publicRead) {
@@ -358,7 +378,10 @@ export default async (request: Request) => {
         try { verifySameSiteRequest(request); }
         catch { return json({ error: '不允许跨站修改数据' }, 403); }
       }
-      if (!loginRoute && !verifyAdminToken(request.headers.get('authorization'))) return json({ error: '请先登录管理员账户' }, 401);
+      if (!loginRoute) {
+        const authed = await verifyAdminToken(request.headers.get('authorization'), await authAccounts());
+        if (!authed) return json({ error: '请先登录管理员账户' }, 401);
+      }
     }
     // 自建登录：校验邮箱+密码，签发 12 小时令牌
     if (loginRoute) {
@@ -369,11 +392,11 @@ export default async (request: Request) => {
       try { body = JSON.parse(raw); } catch { return json({ error: '提交格式不正确' }, 400); }
       const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '';
       const password = typeof body?.password === 'string' ? body.password : '';
-      const accounts = adminAccounts();
+      const accounts = await authAccounts();
       const expected = accounts[email];
       const passOk = expected != null && (() => { const x = Buffer.from(password), y = Buffer.from(String(expected)); return x.length === y.length && timingSafeEqual(x, y); })();
       if (!email || !passOk) return json({ error: '邮箱或密码不正确' }, 401);
-      return json({ token: signAdminToken(email), email });
+      return json({ token: signAdminToken(email, accounts), email });
     }
     const uploads = () => getStore('court-pulse-screenshots');
     // 图片读取走强一致 + 短重试：部分边缘节点即便指定 strong 仍会短暂读空，重试 2 次基本可抹平偶发 404
@@ -430,6 +453,13 @@ export default async (request: Request) => {
       return json({ image, report: await uploads().get(key + '-report') });
     }
     const db = getDb();
+    // ===== 管理员账号维护：账号表优先存 app_settings，增删改即时生效（不再依赖重新部署）=====
+    // 只回邮箱与来源，绝不回密码；密码只写不读
+    if (path === '/api/admin/accounts' && request.method === 'GET') {
+      const live = await authAccounts();
+      const stored = await db.select({ key: appSettings.key }).from(appSettings).where(eq(appSettings.key, 'ADMIN_ACCOUNTS')).catch(() => [] as any[]);
+      return json({ accounts: Object.keys(live).sort(), source: stored.length ? 'db' : 'env' });
+    }
     // ===== 昵称映射维护：一个玩家可以有多个游戏ID，全部指向同一个联盟昵称 =====
     // 表结构唯一键在「游戏ID」上（不限制昵称），所以多 ID → 同一玩家天然支持；
     // 这里只是把它暴露成可查看/可增删的界面，避免只能靠改名间接写入。
@@ -514,7 +544,10 @@ export default async (request: Request) => {
       // 公开读加边缘缓存：2 分钟新鲜 + 10 分钟回源宽限，高峰访问不再反复唤醒数据库；后台读保持实时
       // 防扒密封：未持管理员令牌的公开读一律加密输出（curl/爬虫直接请求只能拿到密文）；后台与脚本带令牌仍取明文
       if (publicRead) {
-        const body = sealEnabled() && !verifyAdminToken(request.headers.get('authorization')) ? sealPayload(payload) : payload;
+        // 只有带了 Authorization 才去读账号表，普通访客（无头请求）不额外查库
+        const authHeader = request.headers.get('authorization');
+        const adminOk = !!authHeader && verifyAdminToken(authHeader, await authAccounts());
+        const body = sealEnabled() && !adminOk ? sealPayload(payload) : payload;
         return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120, stale-while-revalidate=600', 'X-Robots-Tag': 'noindex, nofollow', 'Access-Control-Allow-Origin': '*' } });
       }
       return json(payload);
@@ -626,7 +659,7 @@ export default async (request: Request) => {
       let body: any;
       try { body = JSON.parse(raw); } catch { return json({ error: '提交格式不正确' }, 400); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: '提交格式不正确' }, 400);
-      const fields = path.endsWith('/recognize') ? ['image', 'resolve'] : path.endsWith('/upload') ? ['image'] : path.endsWith('/settings') ? ['key', 'value', 'confirm'] : path.endsWith('/seasons') ? ['name', 'confirm'] : path.endsWith('/rename') ? ['date', 'from', 'to', 'confirm', 'scope', 'tournamentId'] : path.endsWith('/round-image') ? ['date', 'roundNumber', 'image', 'thumb', 'remove'] : path.endsWith('/tournament-image') ? ['tournamentId', 'index', 'image', 'thumb', 'remove'] : path.endsWith('/avatar-match') ? ['confirm'] : ['rows', 'confirm', 'cards'];
+      const fields = path.endsWith('/recognize') ? ['image', 'resolve'] : path.endsWith('/upload') ? ['image'] : path.endsWith('/accounts') ? ['email', 'password', 'remove', 'confirm'] : path.endsWith('/settings') ? ['key', 'value', 'confirm'] : path.endsWith('/seasons') ? ['name', 'confirm'] : path.endsWith('/rename') ? ['date', 'from', 'to', 'confirm', 'scope', 'tournamentId'] : path.endsWith('/round-image') ? ['date', 'roundNumber', 'image', 'thumb', 'remove'] : path.endsWith('/tournament-image') ? ['tournamentId', 'index', 'image', 'thumb', 'remove'] : path.endsWith('/avatar-match') ? ['confirm'] : ['rows', 'confirm', 'cards'];
       if (Object.keys(body).some(key => !fields.includes(key))) return json({ error: '提交包含不支持的字段' }, 400);
       // 手动触发卡面指纹匹配：先把待标注里与图库足够相似的自动确认入库，再重算全部已存指纹（与每小时定时任务同一逻辑）
       if (path.endsWith('/avatar-match')) {
@@ -638,6 +671,26 @@ export default async (request: Request) => {
           .onConflictDoUpdate({ target: appSettings.key, set: { value: JSON.stringify(last), updatedAt: new Date() } })
           .catch(() => null);
         return json({ ok: true, ...result, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, pendingLeft: confirmed.pendingLeft, rescored: confirmed.rescored, at: last.at });
+      }
+      // 管理员账号增删改：写 app_settings.ADMIN_ACCOUNTS，保存即生效（无需发版）
+      if (path.endsWith('/accounts')) {
+        const email = String(body?.email ?? '').trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 80) return json({ error: '邮箱格式不正确' }, 400);
+        const current = { ...(await authAccounts()) };
+        if (body.remove === true) {
+          if (!(email in current)) return json({ error: '这个邮箱不在管理员名单里' }, 404);
+          if (Object.keys(current).length <= 1) return json({ error: '至少保留一个管理员账号' }, 400);
+          delete current[email];
+        } else {
+          const password = typeof body?.password === 'string' ? body.password : '';
+          if (password.length < 6 || password.length > 80) return json({ error: '密码长度需 6–80 位' }, 400);
+          if (current[email] && current[email] !== password && body.confirm !== true) return json({ error: `「${email}」已在名单中（密码不同），确认覆盖请带 confirm:true` }, 409);
+          current[email] = password;
+        }
+        const value = JSON.stringify(current);
+        await db.insert(appSettings).values({ key: 'ADMIN_ACCOUNTS', value, updatedAt: new Date() })
+          .onConflictDoUpdate({ target: appSettings.key, set: { value, updatedAt: new Date() } });
+        return json({ saved: true, removed: body.remove === true ? email : null, accounts: Object.keys(current).sort(), source: 'db' });
       }
       if (path.endsWith('/settings')) {
         const key = String(body?.key ?? '');
