@@ -10,15 +10,26 @@ const currentMonth = () => {
   const parts = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit' }).formatToParts(new Date());
   return `${parts.find(part => part.type === 'year')?.value}-${parts.find(part => part.type === 'month')?.value}`;
 };
-const respond = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+// 本函数被 api.mts 的 excludedPath 排除，拿不到那边的统一 CORS 中间件，必须自己带。
+// 场景：主域 ol255.netlify.app 命中坏边缘节点时纯文本 404（实测 40-53%），前端会换到
+// 「部署专属域」继续读评分/评论；那是跨源请求，缺 Access-Control-Allow-Origin 会被
+// 浏览器直接拦掉 → 页面上就是"评分暂不可用"（比赛数据走 api.mts 有 CORS，所以能救回来）。
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Max-Age': '86400',
+};
+const respond = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'no-store', ...CORS_HEADERS } });
 // 汇总接口走边缘缓存：前端每 2 分钟轮询，若不缓存会让数据库无法休眠（烧 Database compute 积分）
-const respondCached = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'public, max-age=120, stale-while-revalidate=600' } });
+const respondCached = (data: unknown, status = 200) => Response.json(data, { status, headers: { 'Cache-Control': 'public, max-age=120, stale-while-revalidate=600', ...CORS_HEADERS } });
 // 防扒密封：GET 响应在配置密钥后一律加密输出，直接请求接口只能拿到密文
 const sealIfActive = (data: unknown) => (sealEnabled() ? sealPayload(data) : data);
 const validDevice = (value: string) => /^[a-f0-9]{64}$/.test(value);
 const deviceHash = (value: string) => createHash('sha256').update(value).digest('hex');
 
 export default async (request: Request) => {
+  if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS_HEADERS });
   const url = new URL(request.url);
   const db = getDb();
   const month = currentMonth();
@@ -72,4 +83,4 @@ export default async (request: Request) => {
   } catch { return respond({ error: '评分服务暂时不可用，请稍后重试' }, 503); }
 };
 
-export const config: Config = { path: '/api/ratings', method: ['GET', 'POST'], rateLimit: { windowLimit: 100, windowSize: 60, aggregateBy: 'ip' } };
+export const config: Config = { path: '/api/ratings', method: ['GET', 'POST', 'OPTIONS'], rateLimit: { windowLimit: 100, windowSize: 60, aggregateBy: 'ip' } };
