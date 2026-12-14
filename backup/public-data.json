@@ -606,7 +606,7 @@
       "id": 1791527916253,
       "date": "2026-12-12",
       "roundNumber": 12,
-      "nickname": "ravenping",
+      "nickname": "梅西",
       "pts": 6,
       "reb": 0,
       "ast": 7,
@@ -746,7 +746,7 @@
       "id": 1791527916233,
       "date": "2026-12-12",
       "roundNumber": 11,
-      "nickname": "ravenping",
+      "nickname": "梅西",
       "pts": 6,
       "reb": 1,
       "ast": 5,
@@ -38453,13 +38453,13 @@
     },
     {
       "nickname": "梅西",
-      "games": 103,
+      "games": 105,
       "wins": 53,
-      "pts": 5.223300970873787,
-      "reb": 2.3398058252427183,
-      "ast": 1.941747572815534,
-      "stl": 1.0194174757281553,
-      "blk": 0.2621359223300971,
+      "pts": 5.238095238095238,
+      "reb": 2.3047619047619046,
+      "ast": 2.019047619047619,
+      "stl": 1.0285714285714285,
+      "blk": 0.2571428571428571,
       "records": {
         "pts": 17,
         "reb": 10,
@@ -38653,23 +38653,6 @@
         "ast": 2,
         "stl": 1,
         "blk": 1
-      }
-    },
-    {
-      "nickname": "ravenping",
-      "games": 2,
-      "wins": 0,
-      "pts": 6,
-      "reb": 0.5,
-      "ast": 6,
-      "stl": 1.5,
-      "blk": 0,
-      "records": {
-        "pts": 6,
-        "reb": 1,
-        "ast": 7,
-        "stl": 2,
-        "blk": 0
       }
     },
     {
@@ -56567,26 +56550,6 @@
     {
       "tournamentId": 25,
       "index": 13
-    },
-    {
-      "tournamentId": 25,
-      "index": 14
-    },
-    {
-      "tournamentId": 25,
-      "index": 15
-    },
-    {
-      "tournamentId": 25,
-      "index": 16
-    },
-    {
-      "tournamentId": 25,
-      "index": 17
-    },
-    {
-      "tournamentId": 25,
-      "index": 18
     },
     {
       "tournamentId": 25,
