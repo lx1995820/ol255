@@ -40399,7 +40399,7 @@
   "tournaments": [
     {
       "id": 24,
-      "name": "第一届tommy杯",
+      "name": "第一届汤米杯",
       "date": "2026-12-14",
       "status": "completed",
       "podium": [
@@ -41208,7 +41208,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 2,
+      "revision": 3,
       "createdAt": "2026-12-14T03:14:47.216Z"
     },
     {
@@ -55178,5 +55178,13 @@
       "tournamentId": 9,
       "index": 9
     }
+  ],
+  "mvpDefWeights": {
+    "stl": 0.5,
+    "blk": 0.5
+  },
+  "deployUrl": "https://6b1ba5bc2a38ba5d99c0b126--ol255.netlify.app",
+  "altOrigins": [
+    "https://6b1ba5bc2a38ba5d99c0b126--ol255.netlify.app"
   ]
 }
