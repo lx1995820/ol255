@@ -78,14 +78,10 @@ export function renderTournamentSection(tournaments, escapeHtml, ratingButton, i
     // 只录名次、没有逐场数据的届次（如第一届淡然杯）：不渲染空的场均榜/单场榜
     const hasRecords=tournament.records.length>0;
     const meta=hasRecords?`${new Set(tournament.records.map(r=>r.roundNumber)).size} 场 · ${players.length} 位选手 · ${tournament.status==='completed'?'已结束':'进行中，统计持续更新'}`:`${tournament.status==='completed'?'已结束':'进行中'} · 名次已定，逐场数据未录入`;
-    // 单项王（得分/篮板/助攻/抢断/盖帽）按「加权场均」评选：
-    // 先把个人累计值向本届全员均值收缩（等价于先按均值打 3 场），再折算场均。
-    // 目的：淘汰赛系列赛里只替补打 2–3 场的选手，不会靠小样本场均直接抢走王；
-    // 打满全程的选手场次多、权重自然更大，但不会因为场次多而被摊薄。
-    const KING_SHRINK_GAMES=3;
-    const statMean=Object.fromEntries(statKeys.map(k=>[k, players.reduce((s,p)=>s+p[k]*p.games,0)/Math.max(1,players.reduce((s,p)=>s+p.games,0))]));
-    const kingScore=(p,k)=>p.games?(p[k]*p.games+KING_SHRINK_GAMES*statMean[k])/(p.games+KING_SHRINK_GAMES):statMean[k];
-    const kings=Object.fromEntries(statKeys.map(k=>[k, players.slice().sort((a,b)=>kingScore(b,k)-kingScore(a,k)||b.games-a.games||a.nickname.localeCompare(b.nickname,'zh-CN')).slice(0,5)]));
+    // 单项王（得分/篮板/助攻/抢断/盖帽）按原始场均评，不做小样本收缩（2026-12-14 用户明确取消加权口径）。
+    // 得分王、抢断王在 MVP 参考分里各额外 +2 分（组委会规则，见下方 MVP_KING_BONUS）。
+    const kingOf=Object.fromEntries(statKeys.map(k=>[k, players.slice().sort((a,b)=>b[k]-a[k]||b.games-a.games||a.nickname.localeCompare(b.nickname,'zh-CN'))[0]?.nickname]));
+    const MVP_KING_BONUS={pts:2,stl:2};
     // 本届 MVP 参考分：全员参评，绝对刻度（不做队内归一，所以没人「默认 100」）。
     // 口径：胜率 40 ＋ 场均综合产出 30（25 分封顶，全库场均产出 p90≈20）＋ 名次加成 冠 30 / 亚 16 / 季 8 / 殿 2。
     // 名次加成的原则是「冠军必须优先」：冠亚差 14 分，足够让冠军队成员压过数据更好的亚军核心，
@@ -100,18 +96,21 @@ export function renderTournamentSection(tournaments, escapeHtml, ratingButton, i
       const rawRate=p=>p.games?p.wins/p.games:0;
       const avgRate=players.reduce((s,p)=>s+rawRate(p),0)/Math.max(1,players.length);
       const shrunkRate=p=>p.games?(p.wins+SHRINK_GAMES*avgRate)/(p.games+SHRINK_GAMES):avgRate;
+      // 得分王 / 抢断王额外 +2 分（按原始场均判定，与下方榜单同一口径）
+      const kingBonus=p=>statKeys.reduce((s,k)=>s+(MVP_KING_BONUS[k]&&kingOf[k]===p.nickname?MVP_KING_BONUS[k]:0),0);
       const parts=p=>({
         rate:shrunkRate(p)*MVP_RATE_SCORE,
         output:Math.min(mvpOutput(p)/MVP_OUTPUT_SCALE,1)*MVP_OUTPUT_SCORE,
         bonus:rankIndex.has(p.nickname)?(MVP_RANK_BONUS[rankIndex.get(p.nickname)]??0):0,
+        king:kingBonus(p),
       });
-      const sc=p=>{const x=parts(p);return x.rate+x.output+x.bonus;};
+      const sc=p=>{const x=parts(p);return x.rate+x.output+x.bonus+x.king;};
       return {parts,sc,top:players.slice().sort((a,b)=>sc(b)-sc(a)||b.games-a.games||a.nickname.localeCompare(b.nickname,'zh-CN')).slice(0,3)};
     })():null;
-    const mvpReference=mvpBoard?`<p class="mvp-reference">MVP 参考分（${players.length} 人参评：胜率 ${MVP_RATE_SCORE} ＋ 场均产出 ${MVP_OUTPUT_SCORE}（抢断×${weightText(mvpDefWeights.stl)}、盖帽×${weightText(mvpDefWeights.blk)} 计入，${MVP_OUTPUT_SCALE} 分封顶）＋ 名次加成 冠${MVP_RANK_BONUS[0]}/亚${MVP_RANK_BONUS[1]}/季${MVP_RANK_BONUS[2]}/殿${MVP_RANK_BONUS[3]}）：${mvpBoard.top.map((p,i)=>{const x=mvpBoard.parts(p);return `${i+1}. ${escapeHtml(p.nickname)} <b>${mvpBoard.sc(p).toFixed(1)}</b><small>（胜${x.rate.toFixed(0)}+产${x.output.toFixed(0)}+名${x.bonus}）</small>`;}).join(' · ')}<br><small>此分仅作算法参考，赛事 MVP 由赛事方评定（可与之不同）。</small></p>`:'';
+    const mvpReference=mvpBoard?`<p class="mvp-reference">MVP 参考分（${players.length} 人参评：胜率 ${MVP_RATE_SCORE} ＋ 场均产出 ${MVP_OUTPUT_SCORE}（抢断×${weightText(mvpDefWeights.stl)}、盖帽×${weightText(mvpDefWeights.blk)} 计入，${MVP_OUTPUT_SCALE} 分封顶）＋ 名次加成 冠${MVP_RANK_BONUS[0]}/亚${MVP_RANK_BONUS[1]}/季${MVP_RANK_BONUS[2]}/殿${MVP_RANK_BONUS[3]} ＋ 得分王/抢断王各 ${MVP_KING_BONUS.pts} 分）：${mvpBoard.top.map((p,i)=>{const x=mvpBoard.parts(p);return `${i+1}. ${escapeHtml(p.nickname)} <b>${mvpBoard.sc(p).toFixed(1)}</b><small>（胜${x.rate.toFixed(0)}+产${x.output.toFixed(0)}+名${x.bonus}${x.king?`+王${x.king}`:''}）</small>`;}).join(' · ')}<br><small>此分仅作算法参考，赛事 MVP 由赛事方评定（可与之不同）。</small></p>`:'';
     content.innerHTML=`<div class="tournament-banner"><div><p class="eyebrow">${tournament.status==='completed'?'FINAL RESULTS':'LIVE TOURNAMENT'}</p><h3>${escapeHtml(tournament.name)}</h3><p>${escapeHtml(tournament.date)} · ${meta}</p>${mvpReference}</div><div class="tournament-mvp"><small>赛事 MVP</small><strong>${escapeHtml(tournament.mvp||'待公布')}</strong>${tournament.mvp ? ratingButton(tournament.mvp) : ''}${mvp?`<div class="mvp-stats">${statKeys.map(k=>`<span>${statLabels[k]} <b>${mvp[k].toFixed(1)}</b></span>`).join('')}</div>`:''}</div></div>
       <div class="tournament-podium">${['冠军','亚军','季军','殿军'].map((title,i)=>{const team=tournament.podium[i];if(!Array.isArray(team))return '';if(!team.length)return `<article class="honor-item is-vacant"><p class="eyebrow">0${i+1} / ${title}</p><h3>${title}阵容</h3><p class="empty">本届空缺</p></article>`;return `<article class="honor-item ${i===0?'gold-winner':''}"><p class="eyebrow">0${i+1} / ${title}</p><h3>${title}阵容</h3>${team.map(name=>`<div class="archived-player"><strong>${escapeHtml(name)}</strong>${ratingButton(name)}</div>`).join('')}</article>`;}).join('')}</div>
-      <div class="tournament-bracket"><div class="section-kicker">BO3 ELIMINATION · 对战赛程</div><div class="bracket-scroll">${bracket||'<p class="empty">暂未录入淘汰赛树。</p>'}</div></div>${shotsHtml}${hasRecords?`<div class="tournament-records"><p class="field-help">本届有几场就展示几场，不设 20 场门槛；单项王按「加权场均」评（先向本届全员均值收缩 ${KING_SHRINK_GAMES} 场，再折算场均），大字为加权值、小字为原始场均。</p><div class="honor-grid">${statKeys.map(k=>`<article class="honor-item"><h3>${statLabels[k]}王 · TOP 5</h3><ol class="record-list">${kings[k].map((p,i)=>`<li class="${i===0?'gold-winner':''}"><div><strong>${escapeHtml(p.nickname)}</strong><small>${p.games} 场 · 原始 ${p[k].toFixed(1)}</small>${ratingButton(p.nickname)}</div><b>${kingScore(p,k).toFixed(1)}</b></li>`).join('')}</ol></article>`).join('')}</div><div class="single-records"><h3>单场最高记录</h3>${statKeys.map(k=>`<div><strong>${statLabels[k]}</strong>${best[k].slice(0,5).map(p=>`<span>${escapeHtml(p.nickname)} <b>${p.records[k]}</b></span>`).join('')}</div>`).join('')}</div></div>`:'<p class="empty">本届只记录了最终名次与 MVP，逐场数据未录入。</p>'}`;
+      <div class="tournament-bracket"><div class="section-kicker">BO3 ELIMINATION · 对战赛程</div><div class="bracket-scroll">${bracket||'<p class="empty">暂未录入淘汰赛树。</p>'}</div></div>${shotsHtml}${hasRecords?`<div class="tournament-records"><p class="field-help">本届有几场就展示几场，不设 20 场门槛；场均榜展示前五（得分王、抢断王在 MVP 参考分里另加 2 分）。</p><div class="honor-grid">${statKeys.map(k=>`<article class="honor-item"><h3>${statLabels[k]}王 · TOP 5${MVP_KING_BONUS[k]?`<small>MVP +${MVP_KING_BONUS[k]}</small>`:''}</h3><ol class="record-list">${players.slice().sort((a,b)=>b[k]-a[k]||b.games-a.games||a.nickname.localeCompare(b.nickname,'zh-CN')).slice(0,5).map((p,i)=>`<li class="${i===0?'gold-winner':''}"><div><strong>${escapeHtml(p.nickname)}</strong><small>${p.games} 场</small>${ratingButton(p.nickname)}</div><b>${p[k].toFixed(1)}</b></li>`).join('')}</ol></article>`).join('')}</div><div class="single-records"><h3>单场最高记录</h3>${statKeys.map(k=>`<div><strong>${statLabels[k]}</strong>${best[k].slice(0,5).map(p=>`<span>${escapeHtml(p.nickname)} <b>${p.records[k]}</b></span>`).join('')}</div>`).join('')}</div></div>`:'<p class="empty">本届只记录了最终名次与 MVP，逐场数据未录入。</p>'}`;
   };
   chooser.onchange=render;render();
 }
