@@ -79,10 +79,7 @@ export function renderTournamentSection(tournaments, escapeHtml, ratingButton, i
     const hasRecords=tournament.records.length>0;
     const meta=hasRecords?`${new Set(tournament.records.map(r=>r.roundNumber)).size} 场 · ${players.length} 位选手 · ${tournament.status==='completed'?'已结束':'进行中，统计持续更新'}`:`${tournament.status==='completed'?'已结束':'进行中'} · 名次已定，逐场数据未录入`;
     // 单项王（得分/篮板/助攻/抢断/盖帽）按原始场均评，不做小样本收缩（2026-12-14 用户明确取消加权口径）。
-    // 得分王、抢断王在 MVP 参考分里各额外 +2 分（组委会规则，见下方 MVP_KING_BONUS）。
-    // 只在算分时使用，页面上不解释这些口径（2026-12-14 起参考分只露排名与分数）。
-    const kingOf=Object.fromEntries(statKeys.map(k=>[k, players.slice().sort((a,b)=>b[k]-a[k]||b.games-a.games||a.nickname.localeCompare(b.nickname,'zh-CN'))[0]?.nickname]));
-    const MVP_KING_BONUS={pts:2,stl:2};
+    // 王不加分：拿多少个王都不影响 MVP 参考分（2026-12-14 用户要求「+2 都撤掉」）。
     // 本届 MVP 参考分：全员参评，绝对刻度（不做队内归一，所以没人「默认 100」）。
     // 口径：胜率 40 ＋ 场均综合产出 30（25 分封顶，全库场均产出 p90≈20）＋ 名次加成 冠 30 / 亚 16 / 季 8 / 殿 2。
     // 名次加成的原则是「冠军必须优先」：冠亚差 14 分，足够让冠军队成员压过数据更好的亚军核心，
@@ -97,15 +94,12 @@ export function renderTournamentSection(tournaments, escapeHtml, ratingButton, i
       const rawRate=p=>p.games?p.wins/p.games:0;
       const avgRate=players.reduce((s,p)=>s+rawRate(p),0)/Math.max(1,players.length);
       const shrunkRate=p=>p.games?(p.wins+SHRINK_GAMES*avgRate)/(p.games+SHRINK_GAMES):avgRate;
-      // 得分王 / 抢断王额外 +2 分（按原始场均判定，与下方榜单同一口径）
-      const kingBonus=p=>statKeys.reduce((s,k)=>s+(MVP_KING_BONUS[k]&&kingOf[k]===p.nickname?MVP_KING_BONUS[k]:0),0);
       const parts=p=>({
         rate:shrunkRate(p)*MVP_RATE_SCORE,
         output:Math.min(mvpOutput(p)/MVP_OUTPUT_SCALE,1)*MVP_OUTPUT_SCORE,
         bonus:rankIndex.has(p.nickname)?(MVP_RANK_BONUS[rankIndex.get(p.nickname)]??0):0,
-        king:kingBonus(p),
       });
-      const sc=p=>{const x=parts(p);return x.rate+x.output+x.bonus+x.king;};
+      const sc=p=>{const x=parts(p);return x.rate+x.output+x.bonus;};
       return {parts,sc,top:players.slice().sort((a,b)=>sc(b)-sc(a)||b.games-a.games||a.nickname.localeCompare(b.nickname,'zh-CN')).slice(0,3)};
     })():null;
     // 参考分只露排名与分数，不展开计算口径（2026-12-14 用户要求：规则不必写这么细）
