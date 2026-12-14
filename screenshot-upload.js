@@ -6,6 +6,9 @@ const maxImageLength = 1200000;
 // 图库摘要（只有卡面名 + 指纹，不含图片）：前端据此在本机搜索最佳对齐位置，只把 1 个指纹发给服务端。
 // 每轮识别开始时清空重取，这样后台刚标注的卡面能立刻生效。
 let avatarDigest = null;
+// 头像库总开关（数据库配置 FEATURE_AVATAR_LIBRARY）：关闭时识别流程不再提取头像、不产生待标注
+let avatarExtractionEnabled = false;
+export const setAvatarExtractionEnabled = value => { avatarExtractionEnabled = !!value; };
 const loadAvatarDigest = async api => {
   if (!avatarDigest) avatarDigest = await api('admin/avatars?digest=1').then(data => Array.isArray(data?.library) ? data.library : []).catch(() => []);
   return avatarDigest;
@@ -328,8 +331,9 @@ export function initializeScreenshotUpload({ api, metrics, labels, escapeHtml, l
             const rows = item.rows.map(row => Object.fromEntries(['date', 'roundNumber', 'nickname', ...metrics, 'result'].map(key => [key, row[key]])));
             // 头像卡面候选：10 行记录时按行序配对（左队 5 + 右队 5）。每张脸带一簇候选指纹，
             // 服务端取与图库最接近且领先次佳的那个才自动挂名，其余进待标注等点名。提取失败不影响入库。
+            // 头像库总开关关闭时不提取（省本机算力、也不再产生待标注）。
             let cards = [];
-            if (rows.length === 10) {
+            if (avatarExtractionEnabled && rows.length === 10) {
               try {
                 const faces = await extractAvatars(item.file, await loadAvatarDigest(api));
                 cards = faces.map((face, i) => (face && rows[i] ? { nickname: rows[i].nickname, phash: face.phash, alts: face.alts, crop: face.crop } : null)).filter(Boolean);

@@ -4,13 +4,14 @@ import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '../../db/index.js';
 import { games, seasons, tournaments, nickAliases, avatars, appSettings } from '../../db/schema.js';
 
-import { aggregate, chinaDate } from '../../lib/statistics.js';
+import { aggregate, chinaDate, setSeasonResetDay } from '../../lib/statistics.js';
 import { getStore } from '@netlify/blobs';
 import { createHash } from 'node:crypto';
 import { archiveCompletedMonths } from '../../lib/honors.js';
 import { ensureCurrentSeason } from '../../lib/seasons.js';
 import { sealEnabled, sealPayload } from '../../lib/seal.js';
 import { autoConfirmPending, backfillCards, matchAvatarDetailed, validPhash } from '../../lib/avatar-match.js';
+import { CONFIG_KEYS, configMeta, getBool, getInt, parseDefWeights, publicConfig } from '../../lib/runtime-config.js';
 
 // ===== 自建管理员认证（替代 Netlify Identity，迁移到任何平台均可用）=====
 // 账号表来源：app_settings.ADMIN_ACCOUNTS（JSON，键=邮箱、值=密码）优先，环境变量 ADMIN_ACCOUNTS 兜底。
@@ -204,9 +205,9 @@ function verifySameSiteRequest(request: Request) {
 type VisionChannel = { name: string; kind: 'openai' | 'anthropic'; base: string; key: string; models: string[]; maxTokens: number; temperature?: number };
 
 // 运行时配置（app_settings 表）优先，环境变量兜底：后台改密钥立即生效，无需重新部署
-const SETTING_KEYS = ['KIMI_API_KEY', 'MOONSHOT_API_KEY', 'ZHIPU_API_KEY', 'KIMI_BASE_URL', 'KIMI_MODEL', 'MOONSHOT_BASE_URL', 'MOONSHOT_MODELS', 'ZHIPU_BASE_URL', 'ZHIPU_MODELS', 'avatar_auto_match', 'avatar_auto_match_last', 'MVP_DEF_WEIGHTS', 'ALT_ORIGINS'] as const;
+const SETTING_KEYS = ['KIMI_API_KEY', 'MOONSHOT_API_KEY', 'ZHIPU_API_KEY', 'KIMI_BASE_URL', 'KIMI_MODEL', 'MOONSHOT_BASE_URL', 'MOONSHOT_MODELS', 'ZHIPU_BASE_URL', 'ZHIPU_MODELS', 'avatar_auto_match_last', ...CONFIG_KEYS] as const;
 // 非密钥类配置（开关、运行记录）可以明文返回，前端要据此渲染开关状态
-const SETTING_PLAIN_KEYS: readonly string[] = ['avatar_auto_match', 'avatar_auto_match_last', 'MVP_DEF_WEIGHTS', 'ALT_ORIGINS'];
+const SETTING_PLAIN_KEYS: readonly string[] = ['avatar_auto_match', 'avatar_auto_match_last', ...CONFIG_KEYS];
 const maskSecret = (value: string) => value.length <= 10 ? '***' : `${value.slice(0, 6)}***${value.slice(-4)}`;
 async function settingsMap(db: any): Promise<Map<string, string>> {
   // 重试一次：冷启动时数据库连接偶发抖动，若直接回落环境变量可能用到已失效的旧密钥
@@ -222,27 +223,7 @@ async function settingsMap(db: any): Promise<Map<string, string>> {
 }
 
 // MVP 参考分的防守权重：数据库配置优先（app_settings.MVP_DEF_WEIGHTS），环境变量兜底，最后回默认 0.5/0.5。
-// 支持两种写法："0.5,0.5"（抢断,盖帽）或 {"stl":0.5,"blk":0.5}；非法值一律回默认，避免配错把榜单算崩
-const MVP_DEF_DEFAULT = { stl: 0.5, blk: 0.5 };
-function parseDefWeights(settings: Map<string, string>): { stl: number; blk: number } {
-  const raw = (settings.get('MVP_DEF_WEIGHTS') ?? process.env.MVP_DEF_WEIGHTS ?? '').trim();
-  if (!raw) return { ...MVP_DEF_DEFAULT };
-  let stl: unknown, blk: unknown;
-  try {
-    if (raw.startsWith('{')) {
-      const obj = JSON.parse(raw);
-      stl = obj?.stl; blk = obj?.blk;
-    } else {
-      const parts = raw.split(/[,，/\s]+/).filter(Boolean);
-      stl = parts[0]; blk = parts[1];
-    }
-  } catch { return { ...MVP_DEF_DEFAULT }; }
-  const norm = (value: unknown, fallback: number) => {
-    const n = Number(value);
-    return Number.isFinite(n) && n >= 0 && n <= 3 ? n : fallback;
-  };
-  return { stl: norm(stl, MVP_DEF_DEFAULT.stl), blk: norm(blk, MVP_DEF_DEFAULT.blk) };
-}
+// 解析器在 lib/runtime-config.ts（与后台配置面板共用一份口径），非法值一律回默认，避免配错把榜单算崩
 
 // 通道健康缓存（同一函数实例内）：失效/限流的通道短暂跳过，避免每次请求都白等
 const channelDown = new Map<string, number>();
@@ -521,9 +502,12 @@ export default async (request: Request) => {
         const effective = dbValue || envValue;
         const plain = SETTING_PLAIN_KEYS.includes(key);
         return { key, value: effective ? (plain ? effective : maskSecret(effective)) : '', source: dbValue ? 'db' : envValue ? 'env' : 'unset' };
-      }), deployEnv: { DEPLOY_ID: String(process.env.DEPLOY_ID || ''), DEPLOY_URL: String(process.env.DEPLOY_URL || ''), DEPLOY_PRIME_URL: String(process.env.DEPLOY_PRIME_URL || ''), URL: String(process.env.URL || ''), SITE_NAME: String(process.env.SITE_NAME || ''), CONTEXT: String(process.env.CONTEXT || '') } });
+      }), config: { specs: configMeta(), effective: publicConfig(map), features: { avatarLibrary: getBool(map, 'FEATURE_AVATAR_LIBRARY') } }, deployEnv: { DEPLOY_ID: String(process.env.DEPLOY_ID || ''), DEPLOY_URL: String(process.env.DEPLOY_URL || ''), DEPLOY_PRIME_URL: String(process.env.DEPLOY_PRIME_URL || ''), URL: String(process.env.URL || ''), SITE_NAME: String(process.env.SITE_NAME || ''), CONTEXT: String(process.env.CONTEXT || '') } });
     }
     if (request.method === 'GET' && (publicRead || collection)) {
+      // 运行配置先读：赛季切换日与各种权重都要在算数据之前生效（改库即时生效，不用发版）
+      const liveSettings = await settingsMap(db);
+      setSeasonResetDay(getInt(liveSettings, 'SEASON_RESET_DAY'));
       await ensureCurrentSeason();
       const records = await db.select().from(games).orderBy(desc(games.date), sql`${games.roundNumber} DESC NULLS LAST`, desc(games.id));
       const [seasonRows, honors] = await Promise.all([
@@ -532,7 +516,6 @@ export default async (request: Request) => {
       ]);
       // 部署专属域兜底：Netlify 运行时不一定注入 DEPLOY_URL，因此再用 DEPLOY_ID + SITE_NAME 拼，
       // 最后回落后台可维护的 ALT_ORIGINS（改完即时生效，无需重发版）
-      const liveSettings = await settingsMap(db);
       const normOrigin = (v: any) => String(v || '').trim().replace(/\/+$/, '');
       const deployId = String(process.env.DEPLOY_ID || '').trim();
       const siteName = String(process.env.SITE_NAME || 'ol255').trim();
@@ -540,20 +523,28 @@ export default async (request: Request) => {
       const savedAlts = String(liveSettings.get('ALT_ORIGINS') || '').split(',').map(normOrigin).filter(Boolean);
       const deployUrl = normOrigin(process.env.DEPLOY_URL) || normOrigin(process.env.DEPLOY_PRIME_URL) || derivedDeploy || savedAlts[0] || '';
       const altOrigins = [...new Set([deployUrl, ...savedAlts].filter(x => x && !/\/\/ol255\.netlify\.app$/.test(x)))];
-      const payload = { games: records, players: aggregate(records), seasons: seasonRows, honors, tournaments: await db.select().from(tournaments).orderBy(desc(tournaments.date), desc(tournaments.id)), roundImages: await listRoundImages(), tournamentImages: await listTournamentImages(), mvpDefWeights: parseDefWeights(liveSettings), deployUrl, altOrigins };
-      // 公开读加边缘缓存：2 分钟新鲜 + 10 分钟回源宽限，高峰访问不再反复唤醒数据库；后台读保持实时
+      // 前端要用的运行配置（权重、赛季切换日、功能开关）随公开数据一起下发：改库即时生效，前端不用重新发版
+      const config = publicConfig(liveSettings);
+      const payload = { games: records, players: aggregate(records), seasons: seasonRows, honors, tournaments: await db.select().from(tournaments).orderBy(desc(tournaments.date), desc(tournaments.id)), roundImages: await listRoundImages(), tournamentImages: await listTournamentImages(), mvpDefWeights: config.mvpDefWeights, config, deployUrl, altOrigins };
+      // 公开读加边缘缓存：秒数由 app_settings.PUBLIC_CACHE_SECONDS 控制（改库即时生效）
       // 防扒密封：未持管理员令牌的公开读一律加密输出（curl/爬虫直接请求只能拿到密文）；后台与脚本带令牌仍取明文
       if (publicRead) {
         // 只有带了 Authorization 才去读账号表，普通访客（无头请求）不额外查库
         const authHeader = request.headers.get('authorization');
         const adminOk = !!authHeader && verifyAdminToken(authHeader, await authAccounts());
         const body = sealEnabled() && !adminOk ? sealPayload(payload) : payload;
-        return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=120, stale-while-revalidate=600', 'X-Robots-Tag': 'noindex, nofollow', 'Access-Control-Allow-Origin': '*' } });
+        const cacheSeconds = getInt(liveSettings, 'PUBLIC_CACHE_SECONDS');
+        const cacheControl = cacheSeconds > 0
+          ? `public, max-age=${cacheSeconds}, stale-while-revalidate=${Math.max(cacheSeconds * 5, 600)}`
+          : 'no-store';
+        return new Response(JSON.stringify(body), { headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': cacheControl, 'X-Robots-Tag': 'noindex, nofollow', 'Access-Control-Allow-Origin': '*' } });
       }
       return json(payload);
     }
       // ===== 球员卡面头像库维护：图库 CRUD + 待标注队列认领 =====
       if (avatarRoute) {
+        // 功能开关：app_settings.FEATURE_AVATAR_LIBRARY（默认关）。关闭后接口整体停用，历史图库与卡面名保留
+        if (!getBool(await settingsMap(db), 'FEATURE_AVATAR_LIBRARY')) return json({ error: '卡面头像库已关闭（后台「运行配置」可重新开启）' }, 404);
         const isLabel = path.endsWith('/avatar-label');
         // GET：图库全量 + 待标注队列（头像为小图 dataURI，直接随响应下发）
         if (request.method === 'GET' && !isLabel) {
@@ -664,6 +655,7 @@ export default async (request: Request) => {
       // 手动触发卡面指纹匹配：先把待标注里与图库足够相似的自动确认入库，再重算全部已存指纹（与每小时定时任务同一逻辑）
       if (path.endsWith('/avatar-match')) {
         if (body.confirm !== true) return json({ error: '请确认执行' }, 400);
+        if (!getBool(await settingsMap(db), 'FEATURE_AVATAR_LIBRARY')) return json({ error: '卡面头像库已关闭（后台「运行配置」可重新开启）' }, 404);
         const confirmed = await autoConfirmPending(db, uploads());
         const result = await backfillCards(db);
         const last = { at: new Date().toISOString(), source: 'manual', ...result, autoConfirmed: confirmed.confirmed, confirmedNames: confirmed.names, pendingLeft: confirmed.pendingLeft, rescored: confirmed.rescored };
@@ -945,7 +937,9 @@ export default async (request: Request) => {
         catch { warnings.push('识别报告暂未留存，原图已保存；本次识别结果仍可入库。'); }
         return json({ rows, warnings, channel: channelUsed });
       }
-      if (!Array.isArray(body?.rows) || body.rows.length<1 || body.rows.length>200 || body.confirm !== true) return json({ error: '请核对并确认 1–200 条比赛记录' }, 400);
+      const importSettings = await settingsMap(db);
+      const batchLimit = getInt(importSettings, 'IMPORT_BATCH_LIMIT');
+      if (!Array.isArray(body?.rows) || body.rows.length<1 || body.rows.length>batchLimit || body.confirm !== true) return json({ error: `请核对并确认 1–${batchLimit} 条比赛记录` }, 400);
       const aliasMap = await loadAliasMap(db);
       const parsed = body.rows.map(parseGame);
       const rawNames = parsed.map((p: GameInput | null) => (p && typeof p.nickname === 'string' ? p.nickname : ''));
@@ -990,8 +984,9 @@ export default async (request: Request) => {
         ? await db.insert(games).values(toInsert).onConflictDoNothing({ target: [games.date, games.roundNumber, games.nickname] }).returning({ id: games.id })
         : [];
       // 头像卡面：判断明确才自动挂名；有歧义或没命中则进待标注，并附「疑似 XX」建议，管理员点一次确认即可
+      // 头像库关闭时不提取、不入待标注队列（已有卡面名不动）
       let cardMatched = 0, cardSuggested = 0;
-      if (Array.isArray(body.cards) && body.cards.length && values.length) {
+      if (getBool(importSettings, 'FEATURE_AVATAR_LIBRARY') && Array.isArray(body.cards) && body.cards.length && values.length) {
         const { date, roundNumber } = values[0] as GameInput;
         if (roundNumber != null) {
           const library = await db.select({ cardName: avatars.cardName, phash: avatars.phash }).from(avatars);

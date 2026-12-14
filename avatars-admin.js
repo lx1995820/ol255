@@ -228,7 +228,7 @@ export function initializeAvatarsAdmin(api, escapeHtml) {
   const loadAutoMatch = async () => {
     const data = await api('admin/settings');
     const find = k => (data.settings || []).find(s => s.key === k);
-    toggle.checked = (find('avatar_auto_match')?.value ?? '1') !== '0';
+    toggle.checked = (find('avatar_auto_match')?.value ?? '0') === '1';
     note.textContent = fmtLast(find('avatar_auto_match_last')?.value);
   };
   toggle.onchange = async () => {

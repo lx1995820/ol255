@@ -1,6 +1,22 @@
 import { aggregate, statKeys, statLabels, chinaDate, mvpOutput } from './lib/statistics.js';
 import { prepareImage, recognizeScreenshot } from './screenshot-upload.js';
 
+// 锦标赛 MVP 参考分权重：默认 胜率40 / 产出30（25 分封顶）/ 名次加成 冠30 亚16 季8 殿2。
+// 运行时可被数据库配置 app_settings.TOURNAMENT_MVP_WEIGHTS 覆盖（后台「运行配置」改完即时生效，无需重新部署）
+const tournamentMvpWeights = { rate: 40, output: 30, outputScale: 25, bonus: [30, 16, 8, 2] };
+export function setTournamentMvpWeights(input) {
+  const num = (value, fallback, max = 100) => {
+    const n = Number(value);
+    return Number.isFinite(n) && n >= 0 && n <= max ? n : fallback;
+  };
+  tournamentMvpWeights.rate = num(input?.rate, 40);
+  tournamentMvpWeights.output = num(input?.output, 30);
+  tournamentMvpWeights.outputScale = num(input?.outputScale, 25, 500) || 25;
+  const bonus = Array.isArray(input?.bonus) ? input.bonus : [];
+  tournamentMvpWeights.bonus = [0, 1, 2, 3].map(i => num(bonus[i], [30, 16, 8, 2][i]));
+  return tournamentMvpWeights;
+}
+
 // 战绩图查看器：后台核对数据时放大看原图，支持滚轮缩放、放大后拖动、←/→ 切场、Esc 关闭
 // 用法：const viewer = createShotViewer(); viewer.setList([{round, label, thumb, full}]); viewer.open(0)
 function createShotViewer() {
@@ -85,8 +101,9 @@ export function renderTournamentSection(tournaments, escapeHtml, ratingButton, i
     // 名次加成的原则是「冠军必须优先」：冠亚差 14 分，足够让冠军队成员压过数据更好的亚军核心，
     // 全库 12 届回测首位全部落在冠军阵容；名次只做加成、不直接决定顺序，同队内仍按数据排名。
     // 胜率按 3 场虚拟样本向本届均值收缩，避免「只打 1 场全胜」白拿 40 分；防守权重取自数据库配置。
-    const MVP_RATE_SCORE=40, MVP_OUTPUT_SCORE=30, MVP_OUTPUT_SCALE=25;
-    const MVP_RANK_BONUS=[30,16,8,2];
+    // 权重默认 40/30/25，可被 app_settings.TOURNAMENT_MVP_WEIGHTS 覆盖（后台「运行配置」改完即时生效）
+    const MVP_RATE_SCORE=tournamentMvpWeights.rate, MVP_OUTPUT_SCORE=tournamentMvpWeights.output, MVP_OUTPUT_SCALE=tournamentMvpWeights.outputScale;
+    const MVP_RANK_BONUS=tournamentMvpWeights.bonus;
     const SHRINK_GAMES=3;
     const rankIndex=new Map();
     (tournament.podium||[]).forEach((team,i)=>(team||[]).forEach(name=>{ if(!rankIndex.has(name)) rankIndex.set(name,i); }));

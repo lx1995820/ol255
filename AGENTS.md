@@ -59,3 +59,13 @@ curl -s -X POST "$DEPLOY/api/admin/settings" -H "Authorization: Bearer <token>" 
 
 争议记录：曾考虑提 Netlify 支持工单，结论是不必——官方支持页只对登录问题/域名转移/欺诈分流出人工入口，且修复方案在用户侧（换域名）即可完成。
 
+
+## 运行配置：一律进数据库（app_settings）
+
+原则：凡是「可能想改」的东西都存 `app_settings` 表（库优先、环境变量兜底、最后用默认值），改库或后台「运行配置」保存即生效，**不为改配置发版**。
+
+- 单一清单：`lib/runtime-config.ts` 的 `CONFIG_SPECS`。新增配置项只加一条 spec，`/api/admin/settings` 与后台面板自动出现
+- 后台入口：后台页「运行配置」卡片（`site-config.js`），展开后读取，保存走 `POST /api/admin/settings {key,value,confirm:true}`
+- 下发给前端：`/api/public` 与 `/api/admin/games` 的 `config` 字段（只放非敏感项），前端 `applyRuntimeConfig()` 落到 `lib/statistics.js`、`tournaments.js` 的可变权重上
+- 当前项：`FEATURE_AVATAR_LIBRARY`（卡面头像库，默认关）、`avatar_auto_match`（每小时匹配任务，默认关）、`MVP_DEF_WEIGHTS`、`MVP_SCORE_WEIGHTS`、`TOURNAMENT_MVP_WEIGHTS`、`SEASON_RESET_DAY`、`PUBLIC_CACHE_SECONDS`、`IMPORT_BATCH_LIMIT`、`ALT_ORIGINS`
+- 卡面头像库关闭时：后台不渲染面板、识别流程不提取头像、`/api/admin/avatars*` 与 `/api/admin/avatar-match` 返回 404、每小时任务跳过；历史图库与已挂卡面名保留，重新开启即恢复

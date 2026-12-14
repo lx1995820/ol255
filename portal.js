@@ -1,9 +1,10 @@
-import { initializeScreenshotUpload } from './screenshot-upload.js';
-import { renderTournamentSection, initializeTournamentAdmin } from './tournaments.js';
+import { initializeScreenshotUpload, setAvatarExtractionEnabled } from './screenshot-upload.js';
+import { renderTournamentSection, initializeTournamentAdmin, setTournamentMvpWeights } from './tournaments.js';
 import { initializeTeamSplitter } from './team-splitter.js';
 import { initializeAvatarsAdmin } from './avatars-admin.js';
 import { initializeAliasesAdmin } from './aliases-admin.js';
-import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput, mvpDefWeights, setMvpDefWeights, weightText } from './lib/statistics.js';
+import { initializeSiteConfig } from './site-config.js';
+import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput, mvpDefWeights, setMvpDefWeights, mvpScoreWeights, setMvpScoreWeights, setSeasonResetDay, weightText } from './lib/statistics.js';
 import { initializePlayerComments, stars } from './player-comments.js';
 
 // 应用外壳兜底：ol255.netlify.app 这个共享子域在 Netlify 部分边缘节点上偶发 404（约 3 成），
@@ -619,6 +620,8 @@ async function confirmRename() {
 async function loadAdmin() {
   const data = await api('admin/games');
   rememberDeployOrigin(data);
+  // 后台与公开页共用同一份运行配置：改库后刷新列表即生效
+  applyRuntimeConfig(data.config, data.mvpDefWeights);
   allGames = data.games;
   allPlayers = data.players;
   seasonRows = data.seasons;
@@ -654,6 +657,24 @@ async function bootAdmin() {
   }
   select('#login').hidden = true;
   select('#adminApp').hidden = false;
+  syncAvatarsPanel();
+}
+
+// 卡面头像库：总开关在数据库（app_settings.FEATURE_AVATAR_LIBRARY，默认关）。
+// 关闭时整块面板不渲染、识别时也不提取头像；重新开启后刷新页面即可恢复。
+let avatarsPanelReady = false;
+function syncAvatarsPanel() {
+  const section = document.querySelector('#avatarsAdmin');
+  if (!section) return;
+  if (!runtimeFeatures.avatarLibrary) {
+    section.style.display = 'none';
+    section.innerHTML = '';
+    return;
+  }
+  section.style.display = '';
+  if (avatarsPanelReady) return;
+  avatarsPanelReady = true;
+  initializeAvatarsAdmin(api, escapeHtml);
 }
 
 function renderAdmin() {
@@ -735,8 +756,9 @@ async function initializeAdmin() {
   initializeBatch();
   loadTournaments = initializeTournamentAdmin(api, escapeHtml);
   initializeTeamSplitter(api, escapeHtml);
-  initializeAvatarsAdmin(api, escapeHtml);
+  // 卡面头像库由运行配置控制（默认关闭），登录后拿到配置再决定是否渲染，见 syncAvatarsPanel()
   initializeAliasesAdmin(api, escapeHtml);
+  initializeSiteConfig(api, escapeHtml);
   // 比赛记录里的当场截图：点击缩略图放大查看原图
   select('#gameRows').addEventListener('click', event => {
     const img = event.target.closest('.round-thumb');
@@ -944,11 +966,11 @@ function renderHonors() {
   const overallScore = player => player.pts + player.ast + player.reb;
   // MVP 口径参考防守端：综合产出里叠加抢断、盖帽（篮板本就全额计入）
   const maxOutput = Math.max(...players.map(mvpOutput), 1);
-  const mvpScore = player => metricValue(player, 'winRate') * 0.6 + mvpOutput(player) / maxOutput * 100 * 0.4;
+  const mvpScore = player => metricValue(player, 'winRate') * (mvpScoreWeights.winRate / 100) + mvpOutput(player) / maxOutput * 100 * (mvpScoreWeights.output / 100);
   const overall = rankPlayers(overallScore);
   const defense = rankPlayers(defenseScore);
   const awards = [
-    ['月度 MVP', rankPlayers(mvpScore), mvpScore, `胜率 60% + 综合产出 40%（得分＋篮板＋助攻全额，抢断×${weightText(mvpDefWeights.stl)}、盖帽×${weightText(mvpDefWeights.blk)} 计入防守） · 满分 100`],
+    ['月度 MVP', rankPlayers(mvpScore), mvpScore, `胜率 ${weightText(mvpScoreWeights.winRate)}% + 综合产出 ${weightText(mvpScoreWeights.output)}%（得分＋篮板＋助攻全额，抢断×${weightText(mvpDefWeights.stl)}、盖帽×${weightText(mvpDefWeights.blk)} 计入防守） · 满分 100`],
     ['DPOY', defense, defenseScore, '场均抢断 + 盖帽 + 篮板 × 0.5'],
     ...['pts', 'reb', 'ast', 'stl', 'blk'].map(key => [
       `${labels[key]}王`, rankPlayers(player => player[key]), player => player[key], `场均${labels[key]}`,
@@ -1123,6 +1145,20 @@ function lookup(query) {
   bindFlip(box);
 }
 
+// 运行配置：数据库 app_settings 里的开关与权重，随 /api/public（后台走 /api/admin/games）下发。
+// 改库或后台「运行配置」保存后，最多等一次数据刷新就生效，不用重新发版部署。
+const runtimeFeatures = { avatarLibrary: false };
+function applyRuntimeConfig(config, fallbackDefWeights) {
+  if (config?.mvpDefWeights) setMvpDefWeights(config.mvpDefWeights);
+  else if (fallbackDefWeights) setMvpDefWeights(fallbackDefWeights);
+  if (config?.mvpScoreWeights) setMvpScoreWeights(config.mvpScoreWeights);
+  if (config?.tournamentMvpWeights) setTournamentMvpWeights(config.tournamentMvpWeights);
+  if (config?.seasonResetDay) setSeasonResetDay(config.seasonResetDay);
+  if (config?.features) Object.assign(runtimeFeatures, config.features);
+  setAvatarExtractionEnabled(runtimeFeatures.avatarLibrary);
+  return runtimeFeatures;
+}
+
 async function refreshPublic() {
   if (refreshing) return;
   refreshing = true;
@@ -1138,8 +1174,8 @@ async function refreshPublic() {
     cumulativeRatings = ratings?.cumulative ?? [];
     historicGames = data.games;
     historyTags = tagsFor(historicGames);
-    // 防守权重以数据库配置为准：后台改 app_settings.MVP_DEF_WEIGHTS 即时生效，前端不用重新发版
-    setMvpDefWeights(data.mvpDefWeights);
+    // 运行配置（权重、赛季切换日、功能开关）以数据库 app_settings 为准：后台改完即时生效，前端不用重新发版
+    applyRuntimeConfig(data.config, data.mvpDefWeights);
     seasonRows = data.seasons;
   syncRoundImages(data.roundImages);
     honorHistory = data.honors;
