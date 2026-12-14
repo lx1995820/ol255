@@ -64,15 +64,77 @@ const RECOGNIZE_DEADLINE = 25000; // 识别总预算（同步函数上限 26s，
 
 // 昵称映射表：游戏ID → 联盟昵称（nick_aliases 表，全部为管理员确认过的认领关系）
 // 匹配时忽略大小写与装饰字符（丿丶丨等），识别与导入两条路径都会自动套用
+// 唯一性口径：**按归一化后的游戏ID**判重（JImm / Jimm / Jlmm 算同一个ID），一个ID只允许指向一个玩家
 const aliasNorm = (v: string) => v.normalize('NFKC').toLowerCase().replace(/[\s丿丶丨㇏亻彳·\-_]+/g, '');
+type AliasRow = { id: number; alias: string; nickname: string };
+const loadAliasRows = async (db: any): Promise<AliasRow[]> => {
+  try { return await db.select().from(nickAliases).orderBy(nickAliases.id); }
+  catch { return []; } // 迁移未应用时静默降级，不影响主流程
+};
+// 生成查找表：同一归一化ID若历史上有重复且指向不同玩家，以最早一条为准（后面的视为脏数据，由后台报冲突）
+function buildAliasIndex(rows: AliasRow[]) {
+  const index = new Map<string, AliasRow>();
+  for (const row of rows) {
+    const key = aliasNorm(row.alias);
+    if (!index.has(key)) index.set(key, row);
+  }
+  return index;
+}
 async function loadAliasMap(db: any): Promise<Map<string, string>> {
-  try {
-    const rows = await db.select().from(nickAliases);
-    return new Map(rows.map((r: any) => [aliasNorm(r.alias as string), r.nickname as string]));
-  } catch { return new Map(); } // 迁移未应用时静默降级，不影响主流程
+  const rows = await loadAliasRows(db);
+  return new Map([...buildAliasIndex(rows).entries()].map(([key, row]) => [key, row.nickname]));
 }
 function applyAlias(map: Map<string, string>, nickname: string): string {
   return map.get(aliasNorm(nickname)) ?? nickname;
+}
+// 新增/修改映射前的校验：同一个游戏ID不能对应两个玩家，也不允许「目标昵称本身还是个游戏ID」（链条会导致二次改名）
+function aliasIssues(rows: AliasRow[], alias: string, nickname: string) {
+  const key = aliasNorm(alias), target = aliasNorm(nickname);
+  if (key === target) return { error: '游戏ID与目标昵称相同，不需要映射' };
+  const index = buildAliasIndex(rows);
+  const sameId = index.get(key);
+  if (sameId && aliasNorm(sameId.nickname) !== target) {
+    return { error: `游戏ID「${sameId.alias}」已映射到「${sameId.nickname}」，同一个ID不能对应两个玩家；要改归属请先删除原映射` };
+  }
+  const chain = index.get(target);
+  if (chain && aliasNorm(chain.nickname) !== target) {
+    return { error: `「${nickname}」本身是游戏ID，已映射到「${chain.nickname}」；请把目标昵称直接填「${chain.nickname}」` };
+  }
+  return { sameId };
+}
+// 后台列表里的冲突清单：归一化重复且指向不同玩家 / 目标昵称又是别的游戏ID
+function aliasConflicts(rows: AliasRow[]) {
+  const byKey = new Map<string, AliasRow[]>();
+  for (const row of rows) {
+    const key = aliasNorm(row.alias);
+    if (!byKey.has(key)) byKey.set(key, []);
+    byKey.get(key)!.push(row);
+  }
+  const conflicts: { kind: string; key: string; detail: string; rows: number[] }[] = [];
+  // 一个游戏ID里不该出现分隔符：出现过「A、B→某人」这种被合并的行，识别时两个ID都会匹配不上
+  for (const row of rows) {
+    if (/[、,，;；]/.test(row.alias)) {
+      conflicts.push({ kind: 'merged', key: aliasNorm(row.alias), detail: `「${row.alias}」看起来是多个游戏ID被拼进了同一条，需要拆成多条分别映射到「${row.nickname}」`, rows: [row.id] });
+    }
+  }
+  for (const [key, list] of byKey) {
+    if (list.length > 1) {
+      const targets = new Set(list.map(row => aliasNorm(row.nickname)));
+      if (targets.size > 1) {
+        conflicts.push({ kind: 'multi-player', key, detail: list.map(row => `${row.alias}→${row.nickname}`).join(' / '), rows: list.map(row => row.id) });
+      } else {
+        conflicts.push({ kind: 'duplicate', key, detail: list.map(row => row.alias).join(' / ') + ` → ${list[0].nickname}`, rows: list.map(row => row.id) });
+      }
+    }
+  }
+  const index = buildAliasIndex(rows);
+  for (const row of rows) {
+    const hit = index.get(aliasNorm(row.nickname));
+    if (hit && aliasNorm(hit.nickname) !== aliasNorm(row.nickname)) {
+      conflicts.push({ kind: 'chain', key: aliasNorm(row.alias), detail: `${row.alias}→${row.nickname}，但「${row.nickname}」又映射到 ${hit.nickname}`, rows: [row.id] });
+    }
+  }
+  return conflicts;
 }
 
 function parseGame(body: unknown): GameInput | null {
@@ -446,8 +508,9 @@ export default async (request: Request) => {
     // 这里只是把它暴露成可查看/可增删的界面，避免只能靠改名间接写入。
     if (aliasRoute) {
       if (request.method === 'GET') {
-        const rows = await db.select().from(nickAliases).orderBy(nickAliases.nickname, nickAliases.alias);
-        return json({ aliases: rows.map(r => ({ id: r.id, alias: r.alias, nickname: r.nickname })) });
+        const rows = (await db.select().from(nickAliases).orderBy(nickAliases.nickname, nickAliases.alias)) as AliasRow[];
+        // 顺手把冲突算出来：同一游戏ID重复（归一化后相同）、一个ID指向多个玩家、目标昵称又是别的游戏ID
+        return json({ aliases: rows.map(r => ({ id: r.id, alias: r.alias, nickname: r.nickname })), conflicts: aliasConflicts(rows) });
       }
       if (request.method === 'DELETE') {
         const id = Number(url.searchParams.get('id'));
@@ -467,10 +530,22 @@ export default async (request: Request) => {
       if (!alias || alias.length > 80 || !nickname || nickname.length > 80) return json({ error: '游戏ID与目标昵称都要填（1–80 字）' }, 400);
       if (/[\r\n\t]/.test(alias) || /[\r\n\t]/.test(nickname)) return json({ error: '不能包含换行或制表符' }, 400);
       if (aliasNorm(alias) === aliasNorm(nickname)) return json({ error: '游戏ID与目标昵称相同，不需要映射' }, 400);
-      const saved = await db.insert(nickAliases).values({ alias, nickname })
-        .onConflictDoUpdate({ target: nickAliases.alias, set: { nickname } }).returning();
+      // 判重按归一化ID：JImm / Jimm 视为同一个ID，已在库里指向别的玩家就拒绝，绝不再写第二条
+      const rows = await loadAliasRows(db);
+      const issues = aliasIssues(rows, alias, nickname);
+      if (issues.error) return json({ error: issues.error }, 409);
+      let savedRow: AliasRow;
+      if (issues.sameId) {
+        // 已存在同一个ID且指向同一玩家：更新库里的那条（避免再插一条重复），返回 200 表示「本来就有」
+        const updated = await db.update(nickAliases).set({ nickname }).where(eq(nickAliases.id, issues.sameId.id)).returning();
+        savedRow = updated[0];
+      } else {
+        const inserted = await db.insert(nickAliases).values({ alias, nickname })
+          .onConflictDoUpdate({ target: nickAliases.alias, set: { nickname } }).returning();
+        savedRow = inserted[0];
+      }
       const siblings = await db.select().from(nickAliases).where(eq(nickAliases.nickname, nickname));
-      return json({ alias: saved[0], nickname, aliasesForNickname: siblings.map(r => r.alias) }, 201);
+      return json({ alias: savedRow, nickname, aliasesForNickname: siblings.map(r => r.alias), existed: !!issues.sameId }, issues.sameId ? 200 : 201);
     }
     if (tournamentCollection || tournamentMatch) {
       // 后台编辑页要按场次列出战绩图做「看图核对」，所以把图片索引一并返回（公开接口也带同样字段）
@@ -731,12 +806,20 @@ export default async (request: Request) => {
         const normalize = (value: string) => value.replace(/[\s丿丶丨㇏亻彳·\-_]+/g, '');
         const fromNorm = normalize(from);
         // 改名成功后：原ID若是一次性游戏ID（比赛中无其他记录），自动写入昵称映射表，下次识别自动归位
+        // 按归一化ID判重：库里已有同ID（如 JImm/Jimm 这类写法差异）就更新那条，不新增重复记录
         const maybeUpsertAlias = async () => {
           try {
             const rest = await db.select({ id: games.id }).from(games).where(eq(games.nickname, from)).limit(1);
             if (rest.length) return false; // 原名还有其他比赛记录，是正式昵称，不建别名
-            await db.insert(nickAliases).values({ alias: from, nickname: to })
-              .onConflictDoUpdate({ target: nickAliases.alias, set: { nickname: to } });
+            const rows = await loadAliasRows(db);
+            const sameId = buildAliasIndex(rows).get(aliasNorm(from));
+            if (sameId) {
+              // 已有该ID的映射：归属可能不同，改名为准，但仍保证一条ID只存在一行
+              await db.update(nickAliases).set({ nickname: to }).where(eq(nickAliases.id, sameId.id));
+            } else {
+              await db.insert(nickAliases).values({ alias: from, nickname: to })
+                .onConflictDoUpdate({ target: nickAliases.alias, set: { nickname: to } });
+            }
             return true;
           } catch { return false; }
         };

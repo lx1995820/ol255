@@ -15,11 +15,13 @@ export function initializeAliasesAdmin(api, escapeHtml) {
         <button type="submit" class="primary">保存映射 →</button>
       </form>
       <div class="avatar-toolbar"><input id="aliasSearch" class="search" placeholder="搜索游戏ID或昵称…" autocomplete="off"><button type="button" class="ghost" id="aliasReload">刷新</button></div>
+      <div id="aliasConflicts"></div>
       <div id="aliasList" class="alias-groups"></div>
       <p id="aliasStatus" class="field-help" role="status"></p>
     </details>`;
 
   let aliases = [];
+  let conflicts = [];
   const status = $('#aliasStatus');
   const setStatus = (text, bad = false) => { status.textContent = text; status.style.color = bad ? '#D92B2B' : ''; };
 
@@ -32,6 +34,16 @@ export function initializeAliasesAdmin(api, escapeHtml) {
     const ordered = [...groups.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0], 'zh-CN'));
     $('#aliasPlayerCount').textContent = new Set(aliases.map(a => a.nickname)).size;
     $('#aliasIdCount').textContent = aliases.length;
+    // 冲突提示：同一游戏ID（忽略大小写/丿丶丨等装饰）重复登记、或一个ID指向多个玩家
+    const kindLabel = { 'multi-player': '同一ID指向多个玩家', duplicate: '重复登记（指向同一玩家）', chain: '链条映射（目标昵称又是别的游戏ID）', merged: '多个ID被合并进同一条（需要拆分）' };
+    $('#aliasConflicts').innerHTML = conflicts.length ? `
+      <div style="border:1px solid #E9C08A;background:#FDF6EC;border-radius:10px;padding:10px 12px;margin:10px 0">
+        <strong style="color:#B4531F">发现 ${conflicts.length} 条重复/冲突，发布新映射前建议先处理：</strong>
+        ${conflicts.map(c => `<div style="margin-top:8px;font-size:13px;line-height:1.7">
+          <span>${kindLabel[c.kind] || c.kind}：${escapeHtml(c.detail)}</span>
+          <span style="margin-left:6px">${c.rows.map(id => `<button type="button" class="row-btn" data-del="${id}">删除 #${id}</button>`).join(' ')}</span>
+        </div>`).join('')}
+      </div>` : '';
     $('#aliasList').innerHTML = ordered.map(([nickname, items]) => `
       <div class="alias-row">
         <strong>${escapeHtml(nickname)}</strong>
@@ -45,9 +57,9 @@ export function initializeAliasesAdmin(api, escapeHtml) {
       btn.disabled = true;
       try {
         await api(`admin/aliases?id=${id}`, { method: 'DELETE' });
-        aliases = aliases.filter(a => a.id !== id);
-        render();
         setStatus(`已删除「${item?.alias}」→「${item?.nickname}」。`);
+        // 重新拉一次：冲突清单要跟着变（删掉一条重复后提示应当消失）
+        await load(false);
       } catch (error) {
         btn.disabled = false;
         setStatus(error.message || '删除失败，请重试。', true);
@@ -59,6 +71,7 @@ export function initializeAliasesAdmin(api, escapeHtml) {
     if (showMsg) setStatus('正在加载ID映射…');
     const data = await api('admin/aliases');
     aliases = Array.isArray(data?.aliases) ? data.aliases : [];
+    conflicts = Array.isArray(data?.conflicts) ? data.conflicts : [];
     render();
     if (showMsg) setStatus('');
   };
@@ -72,7 +85,9 @@ export function initializeAliasesAdmin(api, escapeHtml) {
     try {
       const saved = await api('admin/aliases', { method: 'POST', body: JSON.stringify({ alias, nickname, confirm: true }) });
       const siblings = Array.isArray(saved?.aliasesForNickname) ? saved.aliasesForNickname : [alias];
-      setStatus(`已保存：「${alias}」→「${nickname}」。该昵称现有 ${siblings.length} 个游戏ID：${siblings.join('、')}。`);
+      setStatus(saved?.existed
+        ? `这个游戏ID已经映射到「${nickname}」了（同一个ID只会保留一条），没有重复写入。该昵称现有 ${siblings.length} 个游戏ID：${siblings.join('、')}。`
+        : `已保存：「${alias}」→「${nickname}」。该昵称现有 ${siblings.length} 个游戏ID：${siblings.join('、')}。`);
       $('#aliasFrom').value = '';
       await load(false);
       $('#aliasTo').value = nickname; // 方便连续给同一玩家补第二个ID
