@@ -40416,11 +40416,612 @@
         ]
       ],
       "mvp": "",
-      "records": [],
+      "records": [
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 8,
+          "reb": 0,
+          "stl": 0,
+          "result": "W",
+          "nickname": "君安",
+          "roundNumber": 1
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 8,
+          "reb": 0,
+          "stl": 3,
+          "result": "W",
+          "nickname": "VAE",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 4,
+          "reb": 4,
+          "stl": 3,
+          "result": "W",
+          "nickname": "轩少",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 13,
+          "reb": 0,
+          "stl": 0,
+          "result": "W",
+          "nickname": "阿sir",
+          "roundNumber": 1
+        },
+        {
+          "ast": 5,
+          "blk": 1,
+          "pts": 8,
+          "reb": 5,
+          "stl": 1,
+          "result": "W",
+          "nickname": "仙人掌",
+          "roundNumber": 1
+        },
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 3,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "安义蛇总",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 0,
+          "reb": 1,
+          "stl": 1,
+          "result": "L",
+          "nickname": "小池",
+          "roundNumber": 1
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 16,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "鸭子",
+          "roundNumber": 1
+        },
+        {
+          "ast": 2,
+          "blk": 2,
+          "pts": 10,
+          "reb": 7,
+          "stl": 1,
+          "result": "L",
+          "nickname": "东东",
+          "roundNumber": 1
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 3,
+          "reb": 3,
+          "stl": 0,
+          "result": "L",
+          "nickname": "大黑",
+          "roundNumber": 1
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 16,
+          "reb": 0,
+          "stl": 3,
+          "result": "W",
+          "nickname": "君安",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 3,
+          "result": "W",
+          "nickname": "VAE",
+          "roundNumber": 2
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 8,
+          "reb": 2,
+          "stl": 0,
+          "result": "W",
+          "nickname": "轩少",
+          "roundNumber": 2
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 4,
+          "reb": 2,
+          "stl": 0,
+          "result": "W",
+          "nickname": "阿sir",
+          "roundNumber": 2
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 7,
+          "reb": 4,
+          "stl": 0,
+          "result": "W",
+          "nickname": "仙人掌",
+          "roundNumber": 2
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "战火",
+          "roundNumber": 2
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 11,
+          "reb": 0,
+          "stl": 2,
+          "result": "L",
+          "nickname": "小凯",
+          "roundNumber": 2
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 6,
+          "reb": 1,
+          "stl": 0,
+          "result": "L",
+          "nickname": "电网",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 2,
+          "stl": 0,
+          "result": "L",
+          "nickname": "星空",
+          "roundNumber": 2
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 4,
+          "stl": 0,
+          "result": "L",
+          "nickname": "牛子",
+          "roundNumber": 2
+        },
+        {
+          "ast": 7,
+          "blk": 0,
+          "pts": 18,
+          "reb": 1,
+          "stl": 1,
+          "result": "W",
+          "nickname": "君安",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 1,
+          "result": "W",
+          "nickname": "VAE",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 11,
+          "reb": 3,
+          "stl": 0,
+          "result": "W",
+          "nickname": "轩少",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 2,
+          "reb": 1,
+          "stl": 0,
+          "result": "W",
+          "nickname": "阿sir",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 2,
+          "reb": 7,
+          "stl": 0,
+          "result": "W",
+          "nickname": "仙人掌",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 2,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "战火",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 13,
+          "reb": 0,
+          "stl": 1,
+          "result": "L",
+          "nickname": "小凯",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 8,
+          "reb": 0,
+          "stl": 1,
+          "result": "L",
+          "nickname": "电网",
+          "roundNumber": 3
+        },
+        {
+          "ast": 0,
+          "blk": 1,
+          "pts": 3,
+          "reb": 3,
+          "stl": 0,
+          "result": "L",
+          "nickname": "星空",
+          "roundNumber": 3
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 2,
+          "reb": 1,
+          "stl": 1,
+          "result": "L",
+          "nickname": "牛子",
+          "roundNumber": 3
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 19,
+          "reb": 1,
+          "stl": 1,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 4
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 2,
+          "reb": 1,
+          "stl": 3,
+          "result": "W",
+          "nickname": "山王",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 3,
+          "reb": 1,
+          "stl": 2,
+          "result": "W",
+          "nickname": "淡然",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 0,
+          "result": "W",
+          "nickname": "收徒",
+          "roundNumber": 4
+        },
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 8,
+          "reb": 11,
+          "stl": 0,
+          "result": "W",
+          "nickname": "老戴",
+          "roundNumber": 4
+        },
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 10,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "君安",
+          "roundNumber": 4
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 3,
+          "reb": 0,
+          "stl": 1,
+          "result": "L",
+          "nickname": "VAE",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 0,
+          "stl": 1,
+          "result": "L",
+          "nickname": "轩少",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 8,
+          "reb": 2,
+          "stl": 0,
+          "result": "L",
+          "nickname": "阿sir",
+          "roundNumber": 4
+        },
+        {
+          "ast": 2,
+          "blk": 2,
+          "pts": 6,
+          "reb": 10,
+          "stl": 0,
+          "result": "L",
+          "nickname": "仙人掌",
+          "roundNumber": 4
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 8,
+          "reb": 0,
+          "stl": 0,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 5
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 18,
+          "reb": 2,
+          "stl": 4,
+          "result": "W",
+          "nickname": "小凯",
+          "roundNumber": 5
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 1,
+          "result": "W",
+          "nickname": "电网",
+          "roundNumber": 5
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 3,
+          "reb": 1,
+          "stl": 2,
+          "result": "W",
+          "nickname": "星空",
+          "roundNumber": 5
+        },
+        {
+          "ast": 5,
+          "blk": 1,
+          "pts": 4,
+          "reb": 6,
+          "stl": 0,
+          "result": "W",
+          "nickname": "牛子",
+          "roundNumber": 5
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 3,
+          "reb": 0,
+          "stl": 2,
+          "result": "L",
+          "nickname": "君安",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 0,
+          "result": "L",
+          "nickname": "VAE",
+          "roundNumber": 5
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 3,
+          "reb": 1,
+          "stl": 0,
+          "result": "L",
+          "nickname": "轩少",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 3,
+          "stl": 0,
+          "result": "L",
+          "nickname": "阿sir",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 6,
+          "stl": 0,
+          "result": "L",
+          "nickname": "仙人掌",
+          "roundNumber": 5
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 0,
+          "result": "W",
+          "nickname": "战火",
+          "roundNumber": 6
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 17,
+          "reb": 0,
+          "stl": 1,
+          "result": "W",
+          "nickname": "小凯",
+          "roundNumber": 6
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 11,
+          "reb": 0,
+          "stl": 0,
+          "result": "W",
+          "nickname": "电网",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 3,
+          "reb": 2,
+          "stl": 0,
+          "result": "W",
+          "nickname": "星空",
+          "roundNumber": 6
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 5,
+          "reb": 8,
+          "stl": 1,
+          "result": "W",
+          "nickname": "牛子",
+          "roundNumber": 6
+        },
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 8,
+          "reb": 1,
+          "stl": 0,
+          "result": "L",
+          "nickname": "君安",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 0,
+          "stl": 1,
+          "result": "L",
+          "nickname": "VAE",
+          "roundNumber": 6
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 3,
+          "result": "L",
+          "nickname": "轩少",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 1,
+          "stl": 0,
+          "result": "L",
+          "nickname": "阿sir",
+          "roundNumber": 6
+        },
+        {
+          "ast": 3,
+          "blk": 1,
+          "pts": 13,
+          "reb": 4,
+          "stl": 0,
+          "result": "L",
+          "nickname": "仙人掌",
+          "roundNumber": 6
+        }
+      ],
       "bracket": {
         "rounds": []
       },
-      "revision": 1,
+      "revision": 2,
       "createdAt": "2026-12-15T03:26:01.002Z"
     },
     {
