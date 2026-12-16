@@ -1,0 +1,246 @@
+/* 热血漫画仅作用于前台。黑线区分分镜，细灰线区分数据行。 */
+@media screen {
+  :root[data-theme="comic"] {
+    --bg: #f5f4f1;
+    --ink: #171419;
+    --muted: #5e5960;
+    --line: #d8d5d4;
+    --border: var(--ink);
+    --orange: #ca1023;
+    --green: #046349;
+    --soft: #fff0ee;
+    --red: #dc1024;
+    --ink-edge: 2px solid var(--ink);
+    --print-shadow: 4px 4px 0 var(--ink);
+    --dots: radial-gradient(#1a111321 .85px, transparent 1px) 0 0 / 6px 6px;
+    accent-color: var(--red);
+  }
+  [data-theme="comic"] body { background: var(--dots), var(--bg); }
+  [data-theme="comic"] ::selection { background: var(--red); color: white; }
+  [data-theme="comic"] .topbar { background: white; border-bottom: 3px solid var(--ink); }
+  [data-theme="comic"] .logo { font-weight: 1000; transform: skewX(-8deg); }
+  [data-theme="comic"] .court-ball { color: var(--ink); fill: var(--red); stroke-width: 1.8px; }
+  [data-theme="comic"] :is(.admin-link, .public-pill, .ghost, .sync-status) { color: var(--ink); }
+  [data-theme="comic"] .theme-picker {
+    color: var(--ink);
+    background: white;
+    border: var(--ink-edge);
+    border-radius: 4px;
+    box-shadow: 2px 2px var(--ink);
+  }
+  [data-theme="comic"] .theme-picker span { border-radius: 2px; }
+  [data-theme="comic"] .theme-picker input:checked + span { background: var(--red); color: white; }
+  [data-theme="comic"] .theme-picker input:not(:checked):hover + span { background: var(--soft); }
+  [data-theme="comic"] :is(.admin-link:hover, .ghost:hover, .ranking-rules summary:hover, .flip-btn:hover, .pager-btn:hover:not(:disabled)) { color: var(--orange); border-color: var(--orange); }
+  [data-theme="comic"] .pulse-ticker { border: var(--ink-edge); border-radius: 0; background: white; color: var(--ink); }
+  [data-theme="comic"] .ticker-label {
+    padding-right: 26px;
+    color: white;
+    font-style: italic;
+    background: var(--ink);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 15px) 100%, 0 100%);
+  }
+  [data-theme="comic"] .ticker-label::before { content: ""; width: 6px; height: 16px; margin-right: 10px; background: #ff354b; transform: skewX(-16deg); }
+
+  /* 封面用双栏排版。插画右上保留篮筐，右下留给实时场次。 */
+  [data-theme="comic"] .public-head {
+    display: grid;
+    grid-template-columns: minmax(0, 46fr) minmax(0, 54fr);
+    align-items: center;
+    gap: 0;
+    padding: 0;
+    color: var(--ink);
+    background: linear-gradient(105deg, white 25%, transparent 75%), var(--dots), white;
+    border: 3px solid var(--ink);
+    border-radius: 0;
+    box-shadow: 6px 6px 0 var(--ink);
+  }
+  [data-theme="comic"] .public-head > div:first-child {
+    grid-area: 1 / 1;
+    padding: clamp(22px, 3vw, 38px) 0 clamp(22px, 3vw, 38px) clamp(22px, 3vw, 38px);
+  }
+  [data-theme="comic"] .public-head::before,
+  [data-theme="comic"] .public-head::after {
+    position: static;
+    grid-area: 1 / 2;
+    place-self: stretch;
+    width: auto;
+    height: auto;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    pointer-events: none;
+  }
+  [data-theme="comic"] .public-head::before {
+    z-index: -2;
+    background: var(--ink);
+    clip-path: polygon(12% 0, 100% 0, 100% 100%, 0 100%);
+  }
+  [data-theme="comic"] .public-head::after {
+    z-index: -1;
+    min-height: clamp(255px, 31vw, 350px);
+    background: white url("./comic-dunk.webp") right top / cover no-repeat;
+    clip-path: polygon(calc(12% + 5px) 0, 100% 0, 100% 100%, 5px 100%);
+  }
+  [data-theme="comic"] .public-head .eyebrow {
+    display: inline-block;
+    padding: 4px 14px;
+    margin-bottom: 18px;
+    background: var(--ink);
+    color: white;
+    font-weight: 800;
+    transform: skewX(-10deg);
+  }
+  [data-theme="comic"] .public-head h1 {
+    font-size: clamp(28px, 3.85vw, 46px);
+    font-weight: 1000;
+    line-height: 1.42;
+    letter-spacing: -.04em;
+    margin-bottom: 19px;
+    transform: skewX(-7deg) rotate(-2deg);
+    -webkit-text-stroke: .025em;
+  }
+  [data-theme="comic"] .public-head h1 em {
+    display: inline;
+    padding: .03em .12em .07em;
+    color: #fff;
+    background: var(--red);
+    box-shadow: 4px 4px var(--ink);
+    font-style: normal;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+  }
+  [data-theme="comic"] .public-head p:not(.eyebrow) { color: #39353a; font-weight: 500; }
+  [data-theme="comic"] .public-head .head-number {
+    grid-area: 1 / 2;
+    place-self: end;
+    display: block;
+    margin: 0 20px 18px 0;
+    padding: 7px 15px;
+    width: auto;
+    min-width: 0;
+    border: 3px solid var(--ink);
+    background: #fff;
+    text-align: center;
+    box-shadow: 4px 4px var(--red);
+    transform: rotate(-4deg);
+  }
+  [data-theme="comic"] .public-head .head-number strong { display: block; font: italic 900 clamp(34px, 4.6vw, 57px)/1 var(--number-font); color: var(--red); letter-spacing: -.05em; }
+  [data-theme="comic"] .public-head .head-number span { margin-top: 2px; color: var(--ink); font-weight: 800; }
+
+  /* 分镜标题和控件 */
+  [data-theme="comic"] :is(.card, .lookup-card, .player-comments-panel) {
+    background: #fff;
+    border: var(--ink-edge);
+    border-radius: 2px;
+    box-shadow: var(--print-shadow);
+  }
+  [data-theme="comic"] :is(.card-title, .public-toolbar) h2 { font-weight: 900; font-style: italic; letter-spacing: -.025em; }
+  [data-theme="comic"] .public .card-title h2 { padding-left: 23px; }
+  [data-theme="comic"] .public .card-title h2::before { left: 4px; width: 6px; background: var(--red); border-radius: 0; transform: skewX(-18deg); box-shadow: 8px 0 var(--ink); }
+  [data-theme="comic"] :is(.public .card-title, .public-toolbar, .comments-heading, .player-profile) .eyebrow { color: var(--orange); font-weight: 800; margin-bottom: 5px; }
+  [data-theme="comic"] :is(.scope-control select, .search, .card select, .card input:not([type=checkbox]):not([type=file]), .player-comment-form select, .player-comment-form textarea) {
+    border: var(--ink-edge);
+    border-radius: 2px;
+    color: var(--ink);
+    background: white;
+    min-height: 42px;
+    max-width: 100%;
+    padding-inline: 12px;
+  }
+  [data-theme="comic"] :is(.round-filters label, .scope-control label, .scope-control select, .record-list li > div) { min-width: 0; }
+  [data-theme="comic"] :is(input, textarea, select):focus-visible { outline: 2px solid var(--red); outline-offset: 2px; }
+  [data-theme="comic"] :is(.metric-tabs button, .pager-btn, .flip-btn, .primary) { color: var(--ink); background: white; font-weight: 800; border: var(--ink-edge); border-radius: 2px; }
+  [data-theme="comic"] .metric-tabs button { transform: skewX(-8deg); }
+  [data-theme="comic"] .metric-tabs button:hover { background: var(--soft); }
+  [data-theme="comic"] :is(.metric-tabs button.active, .pager-btn.active:not(:disabled), .primary) { background: var(--red); color: white; box-shadow: 2px 2px var(--ink); border-color: var(--ink); }
+  [data-theme="comic"] .primary:not(:disabled):hover { background: var(--ink); }
+  [data-theme="comic"] :is(.comment-trigger, .danmaku-bullet) { color: var(--ink); border: 1px solid var(--ink); background: #fff; border-radius: 12px 12px 12px 2px; }
+  [data-theme="comic"] .comment-trigger:hover { border-color: var(--red); background: var(--soft); }
+  [data-theme="comic"] .rating-star.full { color: var(--red); }
+  [data-theme="comic"] .rating-star.half { background-image: linear-gradient(90deg, var(--red) 50%, #d4d0c8 50%); }
+
+  /* 排名、选手和荣誉 */
+  [data-theme="comic"] .leader-row-public[class*="rank-tier-"] { background: white; border: var(--ink-edge); border-radius: 2px; }
+  [data-theme="comic"] .leader-row-public:hover { box-shadow: 3px 3px var(--ink); }
+  [data-theme="comic"] .leader-row-public[class*="rank-tier-"] .rank {
+    background: var(--ink);
+    color: white;
+    padding: .2em 0;
+    font: italic 900 24px/1.15 var(--number-font);
+    transform: skewX(-7deg);
+  }
+  [data-theme="comic"] .leader-row-public.rank-tier-1 .rank { background: var(--red); box-shadow: 3px 3px var(--ink); }
+  [data-theme="comic"] .bar { background: #e6e5e6; height: 4px; }
+  [data-theme="comic"] .bar i { background: var(--ink); }
+  [data-theme="comic"] .rank-tier-1 .bar i { background: var(--red); }
+  [data-theme="comic"] .leader-row-public .leader-value { font-style: italic; font-weight: 900; }
+  [data-theme="comic"] .player-tag { color: var(--ink); border: 1px solid currentColor; border-radius: 2px; background: #f4f3f1; }
+  [data-theme="comic"] .player-tag:is(.tag-0, .tag-1, .tag-3) { background: var(--soft); color: #a00c1c; }
+  [data-theme="comic"] :is(.ai-score, .ai-panel, .comment-danmaku, .player-relation-card, .club-members > span, .tournament-entry, .ai-dims div) { color: var(--ink); border: 1px solid var(--ink); border-radius: 2px; background: white; }
+  [data-theme="comic"] :is(.ai-panel, .comment-danmaku) { background: linear-gradient(110deg, white 45%, transparent), var(--dots), var(--soft); }
+  [data-theme="comic"] :is(.ai-total span, .ai-dims span, .ai-breakdown, .ai-breakdown b, .ai-dims strong, .personal-records, .tournament-team, .tournament-stats, .tournament-entry-head small, .player-relations-note, .player-radar p) { color: var(--ink); }
+  [data-theme="comic"] :is(.ai-total strong, .tournament-back-title, .mvp-chip, .place-chip, .player-relation-card b, .single-records span b, .gold-winner .leader-value) { color: var(--orange); }
+  [data-theme="comic"] .radar-grid { stroke: #a5a3aa; }
+  [data-theme="comic"] .radar-shape { stroke: var(--orange); fill: var(--red); }
+  [data-theme="comic"] .player-radar text { fill: var(--ink); }
+  [data-theme="comic"] :is(.honor-item, .honors .honor-item) { background: #fff; border: var(--ink-edge); border-radius: 1px; }
+  [data-theme="comic"] :is(.honor-item, .single-records, .club-members, .lookup-heading, .tournament-banner) { overflow-wrap: anywhere; }
+  [data-theme="comic"] :is(.team-candidates li, .lookup-heading) { flex-wrap: wrap; }
+  [data-theme="comic"] .rating-trigger { max-width: 100%; }
+  [data-theme="comic"] .gold-winner,
+  [data-theme="comic"] .leader-row-public.rank-tier-1 {
+    border: 2px solid var(--red) !important;
+    background: linear-gradient(105deg, #fff0ef, #fff 56%, transparent), var(--dots), #fff !important;
+    border-radius: 2px;
+  }
+  [data-theme="comic"] :is(.honor-candidates .rank-tier-1, tbody tr:hover) { background: var(--soft); }
+  [data-theme="comic"] .tournament-banner { background: var(--ink); color: #fff; border: none; box-shadow: 4px 4px var(--red); }
+  [data-theme="comic"] :is(.tournament-banner .eyebrow, .mvp-stats, .mvp-reference, .bracket-round h4, .tournament-bracket .empty) { color: #ddd; }
+  [data-theme="comic"] :is(.mvp-stats b, .mvp-reference b, .section-kicker, .bracket-match b) { color: #fff; }
+  [data-theme="comic"] .tournament-bracket { background: var(--ink); }
+  [data-theme="comic"] .bracket-match { background: #333137; border: 1px solid white; border-radius: 0; box-shadow: none; }
+  [data-theme="comic"] .bracket-match .winner { background: var(--orange); }
+  [data-theme="comic"] th { color: white; background: var(--ink); }
+  [data-theme="comic"] .loss { color: var(--orange); }
+
+  @media (max-width: 800px) {
+    [data-theme="comic"] .single-records > div { grid-template-columns: 48px repeat(2, minmax(0, 1fr)); }
+    [data-theme="comic"] .public-toolbar { display: flex; flex-wrap: wrap; gap: 10px; }
+    [data-theme="comic"] .search { margin-top: 0; flex: 1 1 230px; }
+    [data-theme="comic"] .tournament-podium { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 740px) {
+    [data-theme="comic"] .public-head { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="comic"] .public-head > div:first-child { padding: 20px 18px 14px; }
+    [data-theme="comic"] .public-head h1 { font-size: clamp(24px, 7.6vw, 36px); margin-bottom: 13px; }
+    [data-theme="comic"] .public-head .eyebrow { margin-bottom: 10px; }
+    [data-theme="comic"] .public-head p:not(.eyebrow) { max-width: none; font-size: 13px; line-height: 1.65; }
+    [data-theme="comic"] .public-head::before { display: none; }
+    [data-theme="comic"] .public-head::after {
+      grid-area: 2 / 1;
+      clip-path: none;
+      min-height: clamp(164px, 51vw, 305px);
+      border-top: 3px solid var(--ink);
+    }
+    [data-theme="comic"] .public-head .head-number {
+      grid-area: 2 / 1;
+      padding: 5px 9px;
+      margin: 0 14px 12px 0;
+      border-width: 2px;
+    }
+    [data-theme="comic"] .public-head .head-number strong { font-size: 29px; }
+    [data-theme="comic"] .public-head .head-number span { font-size: 10px; }
+    [data-theme="comic"] .leader-row-public { grid-template-columns: 32px minmax(0, 1fr) auto; gap: 10px; padding: 14px 10px; }
+    [data-theme="comic"] .leader-row-public .comment-trigger { grid-column: 2 / -1; justify-self: start; }
+    [data-theme="comic"] .leader-row-public[class*="rank-tier-"] .rank { font-size: 19px; }
+    [data-theme="comic"] .metric-tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
+    [data-theme="comic"] .metric-tabs button { padding-inline: 6px; }
+    [data-theme="comic"] .tournament-podium { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="comic"] .tournament-mvp { max-width: 100%; }
+  }
+  @media (max-width: 380px) {
+    [data-theme="comic"] .card { padding-inline: 12px; }
+    [data-theme="comic"] .player-tag { white-space: normal; }
+  }
+}

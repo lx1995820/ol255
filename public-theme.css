@@ -27,10 +27,21 @@
 .theme-picker input:checked + span { background: #273b32; color: #fffdf8; font-weight: 700; }
 .theme-picker input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 3px; }
 .theme-picker input:not(:checked):hover + span { color: var(--ink); }
-@media (max-width: 680px) {
+@media (max-width: 800px) {
   .topbar .public-pill { display: none; }
   .theme-picker + .admin-link { margin-left: 0; }
   .theme-picker span { padding-inline: 10px; }
+}
+@media (max-width: 580px) {
+  .topbar { height: auto; flex-wrap: wrap; padding-block: 10px; }
+  .theme-picker {
+    order: 1;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+  }
+  .theme-picker + .admin-link { margin-left: auto; }
+  .theme-picker span { min-height: 38px; }
 }
 @media (max-width: 440px) {
   .topbar { gap: 8px; padding-inline: 12px; }
