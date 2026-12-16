@@ -1,6 +1,286 @@
 {
   "games": [
     {
+      "id": 1791527916276,
+      "date": "2026-12-15",
+      "roundNumber": 2,
+      "nickname": "猪咪",
+      "pts": 4,
+      "reb": 9,
+      "ast": 1,
+      "stl": 1,
+      "blk": 0,
+      "result": "L",
+      "card": null,
+      "cardPhash": "213560f548fd086f16d614e60ccf24df033a26d930f018660a450d01ff01f350"
+    },
+    {
+      "id": 1791527916275,
+      "date": "2026-12-15",
+      "roundNumber": 2,
+      "nickname": "西瓜",
+      "pts": 3,
+      "reb": 2,
+      "ast": 2,
+      "stl": 0,
+      "blk": 0,
+      "result": "L",
+      "card": "老乔丹",
+      "cardPhash": "00fe10dc1d8e198f0d9a2f3718581d9848b888d90c1c0c9e2c852a04ba450000"
+    },
+    {
+      "id": 1791527916274,
+      "date": "2026-12-15",
+      "roundNumber": 2,
+      "nickname": "京爷",
+      "pts": 0,
+      "reb": 0,
+      "ast": 0,
+      "stl": 0,
+      "blk": 0,
+      "result": "L",
+      "card": null,
+      "cardPhash": "040004000400043004050405044b0443040b040b04a400a401d202f2019c10ea"
+    },
+    {
+      "id": 1791527916273,
+      "date": "2026-12-15",
+      "roundNumber": 2,
+      "nickname": "淡然",
+      "pts": 0,
+      "reb": 2,
+      "ast": 0,
+      "stl": 0,
+      "blk": 0,
+      "result": "L",
+      "card": "伦纳德",
+      "cardPhash": "1734063a177d0cb82d9c2d1a2db50cf719e29be392e1896297d2df86ce268666"
+    },
+    {
+      "id": 1791527916272,
+      "date": "2026-12-15",
+      "roundNumber": 2,
+      "nickname": "k",
+      "pts": 24,
+      "reb": 3,
+      "ast": 2,
+      "stl": 0,
+      "blk": 1,
+      "result": "L",
+      "card": null,
+      "cardPhash": "1ebd331d33192ea35e236a8acd10982731c50f833fc1f920e3f49bf3afe2d9c6"
+    },
+    {
+      "id": 1791527916271,
+      "date": "2026-12-15",
+      "roundNumber": 2,
+      "nickname": "白云",
+      "pts": 0,
+      "reb": 7,
+      "ast": 2,
+      "stl": 0,
+      "blk": 0,
+      "result": "W",
+      "card": null,
+      "cardPhash": "d50c807e007e0c4e1cc70ccf069f169a069e061c087c0aec0e0c3493b492b322"
+    },
+    {
+      "id": 1791527916270,
+      "date": "2026-12-15",
+      "roundNumber": 2,
+      "nickname": "乔老板",
+      "pts": 6,
+      "reb": 2,
+      "ast": 0,
+      "stl": 1,
+      "blk": 0,
+      "result": "W",
+      "card": null,
+      "cardPhash": "0e3f095f278b161316270f070d1b0f2f049e0c3c05bc03580a58033832b0f1b0"
+    },
+    {
+      "id": 1791527916269,
+      "date": "2026-12-15",
+      "roundNumber": 2,
+      "nickname": "小凯",
+      "pts": 13,
+      "reb": 0,
+      "ast": 6,
+      "stl": 3,
+      "blk": 1,
+      "result": "W",
+      "card": "哈达威",
+      "cardPhash": "9fa65fa63ba63fa6bba6f2e6f1e6b4e6fba6ff26fe26e426cc268c261e263e26"
+    },
+    {
+      "id": 1791527916268,
+      "date": "2026-12-15",
+      "roundNumber": 2,
+      "nickname": "牛子",
+      "pts": 4,
+      "reb": 0,
+      "ast": 2,
+      "stl": 0,
+      "blk": 0,
+      "result": "W",
+      "card": "斯玛特",
+      "cardPhash": "dd13207f417e0cee1cc608ef145e129e16d604ec0b2c0d6c0f4c6f01e330e131"
+    },
+    {
+      "id": 1791527916267,
+      "date": "2026-12-15",
+      "roundNumber": 2,
+      "nickname": "小池",
+      "pts": 10,
+      "reb": 0,
+      "ast": 1,
+      "stl": 0,
+      "blk": 0,
+      "result": "W",
+      "card": "库里",
+      "cardPhash": "83bd0dff071f39cf78d739c519bf5b57126c0f1c0e1c1088b9698c99ce19ec11"
+    },
+    {
+      "id": 1791527916266,
+      "date": "2026-12-15",
+      "roundNumber": 1,
+      "nickname": "星空",
+      "pts": 0,
+      "reb": 0,
+      "ast": 0,
+      "stl": 0,
+      "blk": 0,
+      "result": "W",
+      "card": null,
+      "cardPhash": "0c6e94de1ace1d9e1d9e16bc04bd00f8037908f90c991c9192b1d23d01fd4806"
+    },
+    {
+      "id": 1791527916265,
+      "date": "2026-12-15",
+      "roundNumber": 1,
+      "nickname": "淡然",
+      "pts": 0,
+      "reb": 2,
+      "ast": 3,
+      "stl": 1,
+      "blk": 0,
+      "result": "W",
+      "card": "伦纳德",
+      "cardPhash": "0b340f3c07ff0739169c058a14fd0a770ce245e3d860cff2cfd6ef16ee26e366"
+    },
+    {
+      "id": 1791527916264,
+      "date": "2026-12-15",
+      "roundNumber": 1,
+      "nickname": "k",
+      "pts": 23,
+      "reb": 0,
+      "ast": 1,
+      "stl": 1,
+      "blk": 0,
+      "result": "W",
+      "card": null,
+      "cardPhash": "337823533e4756877618cd0398e823831fc0ff21f3f88ee6abcc5bcc638601ff"
+    },
+    {
+      "id": 1791527916263,
+      "date": "2026-12-15",
+      "roundNumber": 1,
+      "nickname": "牛子",
+      "pts": 2,
+      "reb": 2,
+      "ast": 0,
+      "stl": 1,
+      "blk": 0,
+      "result": "W",
+      "card": null,
+      "cardPhash": "05bc097e14cc18d604be0297033c04dd0b690d4a0f4cff05f324d3a001ffa106"
+    },
+    {
+      "id": 1791527916262,
+      "date": "2026-12-15",
+      "roundNumber": 1,
+      "nickname": "战火",
+      "pts": 5,
+      "reb": 2,
+      "ast": 2,
+      "stl": 2,
+      "blk": 0,
+      "result": "W",
+      "card": null,
+      "cardPhash": "0cfb1a3f1626164e1f0e1b1e043c08b8053c01f00a70117039f0ba610bbf003e"
+    },
+    {
+      "id": 1791527916261,
+      "date": "2026-12-15",
+      "roundNumber": 1,
+      "nickname": "东东",
+      "pts": 4,
+      "reb": 6,
+      "ast": 2,
+      "stl": 0,
+      "blk": 1,
+      "result": "L",
+      "card": null,
+      "cardPhash": "79ff68ff1c7eb89db82bbc3d68f870d824f050e83de022e051c091c0c5c08583"
+    },
+    {
+      "id": 1791527916260,
+      "date": "2026-12-15",
+      "roundNumber": 1,
+      "nickname": "电网",
+      "pts": 0,
+      "reb": 1,
+      "ast": 3,
+      "stl": 0,
+      "blk": 0,
+      "result": "L",
+      "card": null,
+      "cardPhash": "925e02fe18ce3c8634a718ef78c71c0f1e3c1c1c0f3c18ec98ce1f0ffc10e790"
+    },
+    {
+      "id": 1791527916259,
+      "date": "2026-12-15",
+      "roundNumber": 1,
+      "nickname": "仙人掌",
+      "pts": 6,
+      "reb": 1,
+      "ast": 0,
+      "stl": 0,
+      "blk": 0,
+      "result": "L",
+      "card": null,
+      "cardPhash": "b04878485848d848f848d8488c488c489c483c48b8483848b04890482e5821d8"
+    },
+    {
+      "id": 1791527916258,
+      "date": "2026-12-15",
+      "roundNumber": 1,
+      "nickname": "轩少",
+      "pts": 11,
+      "reb": 1,
+      "ast": 3,
+      "stl": 2,
+      "blk": 0,
+      "result": "L",
+      "card": null,
+      "cardPhash": "3e748758de64e4a284e6c63ce33ce078f0687049f011f0673e6bd9ec1cf00000"
+    },
+    {
+      "id": 1791527916257,
+      "date": "2026-12-15",
+      "roundNumber": 1,
+      "nickname": "白云",
+      "pts": 6,
+      "reb": 1,
+      "ast": 0,
+      "stl": 0,
+      "blk": 0,
+      "result": "L",
+      "card": "波什",
+      "cardPhash": "487e54de19ce0dbe129e42b82c482d780c480e8fdcd8d218d21c81fe21056007"
+    },
+    {
       "id": 1791527916206,
       "date": "2026-12-13",
       "roundNumber": 3,
@@ -38265,14 +38545,99 @@
   ],
   "players": [
     {
+      "nickname": "猪咪",
+      "games": 76,
+      "wins": 49,
+      "pts": 7.2631578947368425,
+      "reb": 2.5921052631578947,
+      "ast": 1.736842105263158,
+      "stl": 1.1842105263157894,
+      "blk": 0.2894736842105263,
+      "records": {
+        "pts": 26,
+        "reb": 11,
+        "ast": 8,
+        "stl": 5,
+        "blk": 2
+      }
+    },
+    {
+      "nickname": "西瓜",
+      "games": 14,
+      "wins": 7,
+      "pts": 5.428571428571429,
+      "reb": 1.7142857142857142,
+      "ast": 1,
+      "stl": 0.5714285714285714,
+      "blk": 0.07142857142857142,
+      "records": {
+        "pts": 12,
+        "reb": 4,
+        "ast": 3,
+        "stl": 3,
+        "blk": 1
+      }
+    },
+    {
+      "nickname": "京爷",
+      "games": 10,
+      "wins": 4,
+      "pts": 3.1,
+      "reb": 0.7,
+      "ast": 0.5,
+      "stl": 0.1,
+      "blk": 0.1,
+      "records": {
+        "pts": 9,
+        "reb": 3,
+        "ast": 2,
+        "stl": 1,
+        "blk": 1
+      }
+    },
+    {
+      "nickname": "淡然",
+      "games": 94,
+      "wins": 49,
+      "pts": 6.446808510638298,
+      "reb": 1.7234042553191489,
+      "ast": 1.148936170212766,
+      "stl": 0.5638297872340425,
+      "blk": 0.2553191489361702,
+      "records": {
+        "pts": 18,
+        "reb": 8,
+        "ast": 4,
+        "stl": 4,
+        "blk": 2
+      }
+    },
+    {
+      "nickname": "k",
+      "games": 10,
+      "wins": 5,
+      "pts": 15.6,
+      "reb": 1.5,
+      "ast": 2.1,
+      "stl": 1,
+      "blk": 0.2,
+      "records": {
+        "pts": 31,
+        "reb": 3,
+        "ast": 5,
+        "stl": 2,
+        "blk": 1
+      }
+    },
+    {
       "nickname": "白云",
-      "games": 117,
-      "wins": 72,
-      "pts": 5.153846153846154,
-      "reb": 2.3076923076923075,
-      "ast": 0.9401709401709402,
-      "stl": 0.6581196581196581,
-      "blk": 0.1623931623931624,
+      "games": 119,
+      "wins": 73,
+      "pts": 5.117647058823529,
+      "reb": 2.3361344537815127,
+      "ast": 0.9411764705882353,
+      "stl": 0.6470588235294118,
+      "blk": 0.15966386554621848,
       "records": {
         "pts": 15,
         "reb": 10,
@@ -38282,20 +38647,173 @@
       }
     },
     {
-      "nickname": "猪咪",
-      "games": 75,
-      "wins": 49,
-      "pts": 7.306666666666667,
-      "reb": 2.506666666666667,
-      "ast": 1.7466666666666666,
-      "stl": 1.1866666666666668,
-      "blk": 0.29333333333333333,
+      "nickname": "乔老板",
+      "games": 15,
+      "wins": 4,
+      "pts": 4.266666666666667,
+      "reb": 1.0666666666666667,
+      "ast": 1.3333333333333333,
+      "stl": 0.7333333333333333,
+      "blk": 0,
       "records": {
-        "pts": 26,
+        "pts": 9,
+        "reb": 4,
+        "ast": 4,
+        "stl": 3,
+        "blk": 0
+      }
+    },
+    {
+      "nickname": "小凯",
+      "games": 213,
+      "wins": 124,
+      "pts": 12.032863849765258,
+      "reb": 2.0704225352112675,
+      "ast": 4,
+      "stl": 1.8873239436619718,
+      "blk": 0.2676056338028169,
+      "records": {
+        "pts": 30,
+        "reb": 11,
+        "ast": 14,
+        "stl": 8,
+        "blk": 6
+      }
+    },
+    {
+      "nickname": "牛子",
+      "games": 110,
+      "wins": 52,
+      "pts": 4.536363636363636,
+      "reb": 1.4545454545454546,
+      "ast": 1.1636363636363636,
+      "stl": 0.45454545454545453,
+      "blk": 0.16363636363636364,
+      "records": {
+        "pts": 15,
+        "reb": 14,
+        "ast": 5,
+        "stl": 3,
+        "blk": 3
+      }
+    },
+    {
+      "nickname": "小池",
+      "games": 10,
+      "wins": 7,
+      "pts": 9.3,
+      "reb": 0.7,
+      "ast": 2,
+      "stl": 1.2,
+      "blk": 0.1,
+      "records": {
+        "pts": 14,
+        "reb": 3,
+        "ast": 7,
+        "stl": 5,
+        "blk": 1
+      }
+    },
+    {
+      "nickname": "星空",
+      "games": 50,
+      "wins": 28,
+      "pts": 3.66,
+      "reb": 2.08,
+      "ast": 0.74,
+      "stl": 0.62,
+      "blk": 0.18,
+      "records": {
+        "pts": 12,
+        "reb": 8,
+        "ast": 3,
+        "stl": 3,
+        "blk": 1
+      }
+    },
+    {
+      "nickname": "战火",
+      "games": 39,
+      "wins": 21,
+      "pts": 8.76923076923077,
+      "reb": 4.3076923076923075,
+      "ast": 1.8974358974358974,
+      "stl": 1.1538461538461537,
+      "blk": 0.6666666666666666,
+      "records": {
+        "pts": 21,
+        "reb": 11,
+        "ast": 7,
+        "stl": 6,
+        "blk": 3
+      }
+    },
+    {
+      "nickname": "东东",
+      "games": 54,
+      "wins": 32,
+      "pts": 7.425925925925926,
+      "reb": 5.851851851851852,
+      "ast": 2.1481481481481484,
+      "stl": 1.6296296296296295,
+      "blk": 0.8703703703703703,
+      "records": {
+        "pts": 19,
         "reb": 11,
         "ast": 8,
         "stl": 5,
-        "blk": 2
+        "blk": 3
+      }
+    },
+    {
+      "nickname": "电网",
+      "games": 22,
+      "wins": 14,
+      "pts": 9.454545454545455,
+      "reb": 1.8636363636363635,
+      "ast": 2.227272727272727,
+      "stl": 1.5,
+      "blk": 0.2727272727272727,
+      "records": {
+        "pts": 22,
+        "reb": 6,
+        "ast": 5,
+        "stl": 4,
+        "blk": 1
+      }
+    },
+    {
+      "nickname": "仙人掌",
+      "games": 72,
+      "wins": 34,
+      "pts": 4.569444444444445,
+      "reb": 4.194444444444445,
+      "ast": 2.0555555555555554,
+      "stl": 0.8333333333333334,
+      "blk": 0.5,
+      "records": {
+        "pts": 14,
+        "reb": 14,
+        "ast": 7,
+        "stl": 4,
+        "blk": 3
+      }
+    },
+    {
+      "nickname": "轩少",
+      "games": 165,
+      "wins": 87,
+      "pts": 9.012121212121212,
+      "reb": 3.375757575757576,
+      "ast": 1.903030303030303,
+      "stl": 1.0666666666666667,
+      "blk": 0.3878787878787879,
+      "records": {
+        "pts": 28,
+        "reb": 13,
+        "ast": 7,
+        "stl": 7,
+        "blk": 3
       }
     },
     {
@@ -38347,23 +38865,6 @@
         "ast": 5,
         "stl": 5,
         "blk": 2
-      }
-    },
-    {
-      "nickname": "电网",
-      "games": 21,
-      "wins": 14,
-      "pts": 9.904761904761905,
-      "reb": 1.9047619047619047,
-      "ast": 2.1904761904761907,
-      "stl": 1.5714285714285714,
-      "blk": 0.2857142857142857,
-      "records": {
-        "pts": 22,
-        "reb": 6,
-        "ast": 5,
-        "stl": 4,
-        "blk": 1
       }
     },
     {
@@ -38435,23 +38936,6 @@
       }
     },
     {
-      "nickname": "淡然",
-      "games": 92,
-      "wins": 48,
-      "pts": 6.586956521739131,
-      "reb": 1.7173913043478262,
-      "ast": 1.141304347826087,
-      "stl": 0.5652173913043478,
-      "blk": 0.2608695652173913,
-      "records": {
-        "pts": 18,
-        "reb": 8,
-        "ast": 4,
-        "stl": 4,
-        "blk": 2
-      }
-    },
-    {
       "nickname": "梅西",
       "games": 105,
       "wins": 53,
@@ -38486,40 +38970,6 @@
       }
     },
     {
-      "nickname": "小凯",
-      "games": 212,
-      "wins": 123,
-      "pts": 12.028301886792454,
-      "reb": 2.080188679245283,
-      "ast": 3.990566037735849,
-      "stl": 1.8820754716981132,
-      "blk": 0.2641509433962264,
-      "records": {
-        "pts": 30,
-        "reb": 11,
-        "ast": 14,
-        "stl": 8,
-        "blk": 6
-      }
-    },
-    {
-      "nickname": "星空",
-      "games": 49,
-      "wins": 27,
-      "pts": 3.7346938775510203,
-      "reb": 2.122448979591837,
-      "ast": 0.7551020408163265,
-      "stl": 0.6326530612244898,
-      "blk": 0.1836734693877551,
-      "records": {
-        "pts": 12,
-        "reb": 8,
-        "ast": 3,
-        "stl": 3,
-        "blk": 1
-      }
-    },
-    {
       "nickname": "卡戴珊在线交友",
       "games": 2,
       "wins": 0,
@@ -38534,23 +38984,6 @@
         "ast": 2,
         "stl": 1,
         "blk": 0
-      }
-    },
-    {
-      "nickname": "牛子",
-      "games": 108,
-      "wins": 50,
-      "pts": 4.564814814814815,
-      "reb": 1.462962962962963,
-      "ast": 1.1666666666666667,
-      "stl": 0.4537037037037037,
-      "blk": 0.16666666666666666,
-      "records": {
-        "pts": 15,
-        "reb": 14,
-        "ast": 5,
-        "stl": 3,
-        "blk": 3
       }
     },
     {
@@ -38605,23 +39038,6 @@
       }
     },
     {
-      "nickname": "小池",
-      "games": 9,
-      "wins": 6,
-      "pts": 9.222222222222221,
-      "reb": 0.7777777777777778,
-      "ast": 2.111111111111111,
-      "stl": 1.3333333333333333,
-      "blk": 0.1111111111111111,
-      "records": {
-        "pts": 14,
-        "reb": 3,
-        "ast": 7,
-        "stl": 5,
-        "blk": 1
-      }
-    },
-    {
       "nickname": "底角",
       "games": 118,
       "wins": 58,
@@ -38636,23 +39052,6 @@
         "ast": 11,
         "stl": 5,
         "blk": 6
-      }
-    },
-    {
-      "nickname": "京爷",
-      "games": 9,
-      "wins": 4,
-      "pts": 3.4444444444444446,
-      "reb": 0.7777777777777778,
-      "ast": 0.5555555555555556,
-      "stl": 0.1111111111111111,
-      "blk": 0.1111111111111111,
-      "records": {
-        "pts": 9,
-        "reb": 3,
-        "ast": 2,
-        "stl": 1,
-        "blk": 1
       }
     },
     {
@@ -38690,23 +39089,6 @@
       }
     },
     {
-      "nickname": "战火",
-      "games": 38,
-      "wins": 20,
-      "pts": 8.868421052631579,
-      "reb": 4.368421052631579,
-      "ast": 1.894736842105263,
-      "stl": 1.131578947368421,
-      "blk": 0.6842105263157895,
-      "records": {
-        "pts": 21,
-        "reb": 11,
-        "ast": 7,
-        "stl": 6,
-        "blk": 3
-      }
-    },
-    {
       "nickname": "泉英俊",
       "games": 92,
       "wins": 39,
@@ -38720,23 +39102,6 @@
         "reb": 16,
         "ast": 11,
         "stl": 3,
-        "blk": 3
-      }
-    },
-    {
-      "nickname": "轩少",
-      "games": 164,
-      "wins": 87,
-      "pts": 9,
-      "reb": 3.3902439024390243,
-      "ast": 1.896341463414634,
-      "stl": 1.0609756097560976,
-      "blk": 0.3902439024390244,
-      "records": {
-        "pts": 28,
-        "reb": 13,
-        "ast": 7,
-        "stl": 7,
         "blk": 3
       }
     },
@@ -38792,23 +39157,6 @@
       }
     },
     {
-      "nickname": "乔老板",
-      "games": 14,
-      "wins": 3,
-      "pts": 4.142857142857143,
-      "reb": 1,
-      "ast": 1.4285714285714286,
-      "stl": 0.7142857142857143,
-      "blk": 0,
-      "records": {
-        "pts": 9,
-        "reb": 4,
-        "ast": 4,
-        "stl": 3,
-        "blk": 0
-      }
-    },
-    {
       "nickname": "KOBETTH",
       "games": 4,
       "wins": 0,
@@ -38840,40 +39188,6 @@
         "ast": 2,
         "stl": 0,
         "blk": 1
-      }
-    },
-    {
-      "nickname": "k",
-      "games": 8,
-      "wins": 4,
-      "pts": 13.625,
-      "reb": 1.5,
-      "ast": 2.25,
-      "stl": 1.125,
-      "blk": 0.125,
-      "records": {
-        "pts": 31,
-        "reb": 3,
-        "ast": 5,
-        "stl": 2,
-        "blk": 1
-      }
-    },
-    {
-      "nickname": "东东",
-      "games": 53,
-      "wins": 32,
-      "pts": 7.490566037735849,
-      "reb": 5.849056603773585,
-      "ast": 2.150943396226415,
-      "stl": 1.6603773584905661,
-      "blk": 0.8679245283018868,
-      "records": {
-        "pts": 19,
-        "reb": 11,
-        "ast": 8,
-        "stl": 5,
-        "blk": 3
       }
     },
     {
@@ -39013,23 +39327,6 @@
       }
     },
     {
-      "nickname": "西瓜",
-      "games": 13,
-      "wins": 7,
-      "pts": 5.615384615384615,
-      "reb": 1.6923076923076923,
-      "ast": 0.9230769230769231,
-      "stl": 0.6153846153846154,
-      "blk": 0.07692307692307693,
-      "records": {
-        "pts": 12,
-        "reb": 4,
-        "ast": 3,
-        "stl": 3,
-        "blk": 1
-      }
-    },
-    {
       "nickname": "蛋面",
       "games": 25,
       "wins": 11,
@@ -39044,23 +39341,6 @@
         "ast": 5,
         "stl": 2,
         "blk": 1
-      }
-    },
-    {
-      "nickname": "仙人掌",
-      "games": 71,
-      "wins": 34,
-      "pts": 4.549295774647887,
-      "reb": 4.23943661971831,
-      "ast": 2.084507042253521,
-      "stl": 0.8450704225352113,
-      "blk": 0.5070422535211268,
-      "records": {
-        "pts": 14,
-        "reb": 14,
-        "ast": 7,
-        "stl": 4,
-        "blk": 3
       }
     },
     {
@@ -40380,6 +40660,1150 @@
     }
   ],
   "tournaments": [
+    {
+      "id": 27,
+      "name": "第三届行长杯",
+      "date": "2026-12-16",
+      "status": "completed",
+      "podium": [
+        [
+          "k",
+          "梅西",
+          "VAE",
+          "牛子",
+          "星空"
+        ],
+        [
+          "君安",
+          "轩少",
+          "仙人掌",
+          "13",
+          "阿sir"
+        ],
+        [
+          "小凯",
+          "猪咪",
+          "一马",
+          "收徒",
+          "王建国"
+        ],
+        [
+          "老戴",
+          "战火",
+          "板王",
+          "小飞猪",
+          "鸭子"
+        ]
+      ],
+      "mvp": "k",
+      "records": [
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 2,
+          "reb": 6,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "VAE",
+          "roundNumber": 1
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 25,
+          "reb": 0,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "牛子",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 1,
+          "pts": 5,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "星空",
+          "roundNumber": 1
+        },
+        {
+          "ast": 3,
+          "blk": 2,
+          "pts": 6,
+          "reb": 9,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "梅西",
+          "roundNumber": 1
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "阿sir",
+          "roundNumber": 1
+        },
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 14,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "君安",
+          "roundNumber": 1
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 3,
+          "card": null,
+          "result": "L",
+          "nickname": "轩少",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "13",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 8,
+          "reb": 5,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "仙人掌",
+          "roundNumber": 1
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 0,
+          "reb": 5,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "VAE",
+          "roundNumber": 2
+        },
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 22,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 9,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "牛子",
+          "roundNumber": 2
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 11,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "星空",
+          "roundNumber": 2
+        },
+        {
+          "ast": 2,
+          "blk": 2,
+          "pts": 4,
+          "reb": 9,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "梅西",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 3,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "阿sir",
+          "roundNumber": 2
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 25,
+          "reb": 0,
+          "stl": 3,
+          "card": null,
+          "result": "L",
+          "nickname": "君安",
+          "roundNumber": 2
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 8,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "轩少",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "13",
+          "roundNumber": 2
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 4,
+          "reb": 6,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "仙人掌",
+          "roundNumber": 2
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 4,
+          "reb": 4,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "VAE",
+          "roundNumber": 3
+        },
+        {
+          "ast": 7,
+          "blk": 0,
+          "pts": 19,
+          "reb": 2,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 7,
+          "reb": 1,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "牛子",
+          "roundNumber": 3
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 12,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "星空",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 0,
+          "reb": 7,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "梅西",
+          "roundNumber": 3
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "小飞猪",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 3,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "老戴",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 12,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "鸭子",
+          "roundNumber": 3
+        },
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 0,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "板王",
+          "roundNumber": 3
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 9,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "战火",
+          "roundNumber": 3
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 6,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "VAE",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 28,
+          "reb": 0,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "牛子",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "星空",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 2,
+          "pts": 4,
+          "reb": 3,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "梅西",
+          "roundNumber": 4
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 0,
+          "reb": 2,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "小飞猪",
+          "roundNumber": 4
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 6,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "老戴",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 13,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "鸭子",
+          "roundNumber": 4
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 8,
+          "reb": 1,
+          "stl": 4,
+          "card": null,
+          "result": "L",
+          "nickname": "板王",
+          "roundNumber": 4
+        },
+        {
+          "ast": 4,
+          "blk": 2,
+          "pts": 4,
+          "reb": 7,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "战火",
+          "roundNumber": 4
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 4,
+          "reb": 5,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "VAE",
+          "roundNumber": 5
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 18,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 3,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "牛子",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 0,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "星空",
+          "roundNumber": 5
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 0,
+          "reb": 3,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "梅西",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 2,
+          "pts": 5,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "猪咪",
+          "roundNumber": 5
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 12,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "小凯",
+          "roundNumber": 5
+        },
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 2,
+          "reb": 2,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "一马",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 3,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "收徒",
+          "roundNumber": 5
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 8,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "王建国",
+          "roundNumber": 5
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 10,
+          "reb": 4,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "VAE",
+          "roundNumber": 6
+        },
+        {
+          "ast": 7,
+          "blk": 0,
+          "pts": 14,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 3,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "牛子",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "星空",
+          "roundNumber": 6
+        },
+        {
+          "ast": 3,
+          "blk": 1,
+          "pts": 6,
+          "reb": 4,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "梅西",
+          "roundNumber": 6
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 2,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "轩少",
+          "roundNumber": 6
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 13,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "君安",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 13,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "阿sir",
+          "roundNumber": 6
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 0,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "13",
+          "roundNumber": 6
+        },
+        {
+          "ast": 1,
+          "blk": 2,
+          "pts": 2,
+          "reb": 8,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "仙人掌",
+          "roundNumber": 6
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 4,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "VAE",
+          "roundNumber": 7
+        },
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 29,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "k",
+          "roundNumber": 7
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 2,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "牛子",
+          "roundNumber": 7
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "星空",
+          "roundNumber": 7
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 0,
+          "reb": 6,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "梅西",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 4,
+          "reb": 6,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "轩少",
+          "roundNumber": 7
+        },
+        {
+          "ast": 4,
+          "blk": 0,
+          "pts": 22,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "君安",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "阿sir",
+          "roundNumber": 7
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 2,
+          "card": null,
+          "result": "L",
+          "nickname": "13",
+          "roundNumber": 7
+        },
+        {
+          "ast": 3,
+          "blk": 1,
+          "pts": 2,
+          "reb": 4,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "仙人掌",
+          "roundNumber": 7
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 19,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "君安",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 9,
+          "reb": 1,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "轩少",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "13",
+          "roundNumber": 8
+        },
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 2,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "阿sir",
+          "roundNumber": 8
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 2,
+          "reb": 13,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "仙人掌",
+          "roundNumber": 8
+        },
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 6,
+          "reb": 3,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "小凯",
+          "roundNumber": 8
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 3,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "一马",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 3,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "收徒",
+          "roundNumber": 8
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 11,
+          "reb": 5,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "王建国",
+          "roundNumber": 8
+        },
+        {
+          "ast": 1,
+          "blk": 2,
+          "pts": 10,
+          "reb": 5,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "猪咪",
+          "roundNumber": 8
+        },
+        {
+          "ast": 3,
+          "blk": 0,
+          "pts": 20,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "君安",
+          "roundNumber": 9
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 5,
+          "reb": 1,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "轩少",
+          "roundNumber": 9
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 7,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "13",
+          "roundNumber": 9
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 2,
+          "reb": 3,
+          "stl": 1,
+          "card": null,
+          "result": "W",
+          "nickname": "阿sir",
+          "roundNumber": 9
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 0,
+          "reb": 11,
+          "stl": 3,
+          "card": null,
+          "result": "W",
+          "nickname": "仙人掌",
+          "roundNumber": 9
+        },
+        {
+          "ast": 8,
+          "blk": 0,
+          "pts": 8,
+          "reb": 1,
+          "stl": 4,
+          "card": null,
+          "result": "L",
+          "nickname": "小凯",
+          "roundNumber": 9
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 5,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "一马",
+          "roundNumber": 9
+        },
+        {
+          "ast": 0,
+          "blk": 1,
+          "pts": 0,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "收徒",
+          "roundNumber": 9
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 4,
+          "reb": 4,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "王建国",
+          "roundNumber": 9
+        },
+        {
+          "ast": 0,
+          "blk": 1,
+          "pts": 12,
+          "reb": 5,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "猪咪",
+          "roundNumber": 9
+        },
+        {
+          "ast": 6,
+          "blk": 0,
+          "pts": 19,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "君安",
+          "roundNumber": 10
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 9,
+          "reb": 0,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "轩少",
+          "roundNumber": 10
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 5,
+          "reb": 1,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "13",
+          "roundNumber": 10
+        },
+        {
+          "ast": 0,
+          "blk": 0,
+          "pts": 8,
+          "reb": 2,
+          "stl": 0,
+          "card": null,
+          "result": "W",
+          "nickname": "阿sir",
+          "roundNumber": 10
+        },
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 2,
+          "reb": 7,
+          "stl": 2,
+          "card": null,
+          "result": "W",
+          "nickname": "仙人掌",
+          "roundNumber": 10
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 6,
+          "reb": 0,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "老戴",
+          "roundNumber": 10
+        },
+        {
+          "ast": 5,
+          "blk": 0,
+          "pts": 9,
+          "reb": 2,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "鸭子",
+          "roundNumber": 10
+        },
+        {
+          "ast": 1,
+          "blk": 0,
+          "pts": 7,
+          "reb": 3,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "板王",
+          "roundNumber": 10
+        },
+        {
+          "ast": 2,
+          "blk": 0,
+          "pts": 2,
+          "reb": 2,
+          "stl": 1,
+          "card": null,
+          "result": "L",
+          "nickname": "小飞猪",
+          "roundNumber": 10
+        },
+        {
+          "ast": 2,
+          "blk": 1,
+          "pts": 12,
+          "reb": 8,
+          "stl": 0,
+          "card": null,
+          "result": "L",
+          "nickname": "战火",
+          "roundNumber": 10
+        }
+      ],
+      "bracket": {
+        "rounds": []
+      },
+      "revision": 6,
+      "createdAt": "2026-12-15T18:02:28.194Z"
+    },
     {
       "id": 26,
       "name": "第二届淡然杯",
@@ -56800,6 +58224,14 @@
     {
       "date": "2026-12-13",
       "roundNumber": 3
+    },
+    {
+      "date": "2026-12-15",
+      "roundNumber": 1
+    },
+    {
+      "date": "2026-12-15",
+      "roundNumber": 2
     }
   ],
   "tournamentImages": [
