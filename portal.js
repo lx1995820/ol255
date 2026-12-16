@@ -4,7 +4,7 @@ import { initializeTeamSplitter } from './team-splitter.js';
 import { initializeAvatarsAdmin } from './avatars-admin.js';
 import { initializeAliasesAdmin } from './aliases-admin.js';
 import { initializeSiteConfig } from './site-config.js';
-import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput, mvpDefWeights, setMvpDefWeights, mvpScoreWeights, setMvpScoreWeights, setSeasonResetDay, weightText } from './lib/statistics.js';
+import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput, mvpDefWeights, setMvpDefWeights, mvpScoreWeights, setMvpScoreWeights, setSeasonResetDay, seasonResetDay, cycleKey, cycleStart, cycleMinimum, weightText } from './lib/statistics.js';
 import { initializePlayerComments, stars } from './player-comments.js';
 
 // 应用外壳兜底：ol255.netlify.app 这个共享子域在 Netlify 部分边缘节点上偶发 404（约 3 成），
@@ -25,8 +25,6 @@ const isAdmin = location.pathname.endsWith('admin.html');
 const select = selector => document.querySelector(selector);
 const metrics = statKeys;
 const labels = statLabels;
-function cycleKey(date) { const [year, month, day] = date.split('-').map(Number); const value = new Date(Date.UTC(year, month - (day >= 11 ? 1 : 2), 1)); return value.toISOString().slice(0, 7); }
-function cycleMinimum(records) { return Math.max(1, Math.ceil(records.length / 10 * 0.3)); }
 let allGames = [];
 let allPlayers = [];
 let historicGames = [];
@@ -98,6 +96,8 @@ const BUILTIN_DEPLOY_ORIGINS = (typeof __DEPLOY_ORIGINS__ === 'undefined' ? [] :
 function normalizeOrigin(value) {
   try {
     const origin = new URL(String(value || '').trim()).origin;
+    // 迁站前缓存的部署仍会执行旧版改名逻辑，不再作为备用线路。
+    if (/^https:\/\/(?:[\w-]+--)?ol255\.netlify\.app$/i.test(origin)) return '';
     return origin && origin !== location.origin ? origin : '';
   } catch { return ''; }
 }
@@ -343,6 +343,13 @@ function updateMonth() {
   document.querySelectorAll('[data-current-month]').forEach(element => {
     element.textContent = today().slice(0, 7).replace('-', '.');
   });
+  const forecast = select('#forecastPeriod');
+  if (forecast) {
+    const start = cycleStart(today());
+    const [year, month] = start.split('-').map(Number);
+    const end = new Date(Date.UTC(year, month, seasonResetDay - 1)).toISOString().slice(0, 10);
+    forecast.textContent = `${start} 至 ${end}`;
+  }
 }
 
 // ===== 公开数据防扒解封 =====
@@ -520,8 +527,10 @@ function bindNicknameAutocomplete(input) {
   input.addEventListener('blur', () => { setTimeout(() => { select('#nicknameList').innerHTML = ''; }, 150); });
 }
 
-// 一键修改ID：预览 → 确认两段式，仅作用于所选日期
+// 确认时只允许提交刚刚预览过的范围和完整昵称。
+let previewedRename = null;
 function resetRenamePreview() {
+  previewedRename = null;
   select('#renamePreviewBox').hidden = true;
   select('#renameStatus').textContent = '';
 }
@@ -552,12 +561,19 @@ function onRenameScopeChange() {
 
 
 
-async function previewRename() {
+function readRenameRequest() {
   const scope = renameScope();
   const date = select('#renameDate').value;
   const tournamentId = Number(select('#renameTournament').value);
   const from = select('#renameFrom').value.trim();
   const to = select('#renameTo').value.trim();
+  return scope === 'tournament' ? { scope, tournamentId, from, to } : { scope, date, from, to };
+}
+
+async function previewRename() {
+  resetRenamePreview();
+  const payload = readRenameRequest();
+  const { scope, date, tournamentId, from, to } = payload;
   if (scope === 'games' && !date) { select('#renameStatus').textContent = '请选择比赛日期。'; return; }
   if (scope === 'tournament' && !tournamentId) { select('#renameStatus').textContent = '请选择锦标赛。'; return; }
   if (!from || !to) { select('#renameStatus').textContent = '请填完整：原ID、目标ID。'; return; }
@@ -566,15 +582,15 @@ async function previewRename() {
   button.disabled = true;
   select('#renameStatus').textContent = '正在匹配…';
   try {
-    const payload = scope === 'tournament' ? { scope, tournamentId, from, to } : { date, from, to };
     const data = await api('admin/rename', { method: 'POST', body: JSON.stringify(payload) });
-    if (!data.count) {
+    if (JSON.stringify(payload) !== JSON.stringify(readRenameRequest())) return;
+    if (!data.count && !data.inPodium && !data.isMvp) {
       resetRenamePreview();
       select('#renameStatus').textContent = data.message || '没有匹配的记录。';
       return;
     }
     if (scope === 'tournament') {
-      const parts = [`<strong>${data.count}</strong> 条比赛记录（第 ${data.rounds.join('、')} 场）`];
+      const parts = data.count ? [`<strong>${data.count}</strong> 条比赛记录（第 ${data.rounds.join('、')} 场）`] : [];
       if (data.inPodium) parts.push('领奖台阵容');
       if (data.isMvp) parts.push('赛事 MVP');
       select('#renameSummary').innerHTML = `匹配到 ${data.nicknames.map(n => `「${escapeHtml(n)}」`).join('、')}，将影响：${parts.join(' + ')}，全部改为「<strong>${escapeHtml(to)}</strong>」；只改这一届锦标赛，其他赛事不受影响：`;
@@ -585,6 +601,7 @@ async function previewRename() {
       select('#renameRows').innerHTML = data.rows.map(r => `<tr><td>${escapeHtml(r.date)}${r.roundNumber != null ? ' · 第' + r.roundNumber + '场' : ''}</td><td><strong>${escapeHtml(r.nickname)}</strong></td>${metrics.map(key => `<td>${r[key] ?? ''}</td>`).join('')}<td>${escapeHtml(r.result || '')}</td></tr>`).join('');
       select('#renameRowsWrap').hidden = false;
     }
+    previewedRename = payload;
     select('#renamePreviewBox').hidden = false;
     select('#renameStatus').textContent = '';
     select('#renamePreviewBox').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -594,18 +611,19 @@ async function previewRename() {
 }
 
 async function confirmRename() {
-  const scope = renameScope();
-  const date = select('#renameDate').value;
-  const tournamentId = Number(select('#renameTournament').value);
-  const from = select('#renameFrom').value.trim();
-  const to = select('#renameTo').value.trim();
+  if (!previewedRename || JSON.stringify(previewedRename) !== JSON.stringify(readRenameRequest())) {
+    resetRenamePreview();
+    select('#renameStatus').textContent = '修改范围或昵称已变化，请重新预览。';
+    return;
+  }
+  const { scope, date } = previewedRename;
   const button = select('#renameConfirm');
   button.disabled = true;
   select('#renameStatus').textContent = '正在修改…';
   try {
-    const payload = scope === 'tournament' ? { scope, tournamentId, from, to, confirm: true } : { date, from, to, confirm: true };
+    const payload = { ...previewedRename, confirm: true };
     const data = await api('admin/rename', { method: 'POST', body: JSON.stringify(payload) });
-    select('#renamePreviewBox').hidden = true;
+    resetRenamePreview();
     const scopeText = scope === 'tournament'
       ? [`${data.updated} 条比赛记录`, ...(data.inPodium ? ['领奖台'] : []), ...(data.isMvp ? ['MVP'] : [])].join(' + ')
       : `${data.updated} 条记录（仅限 ${date} 当天）`;
@@ -754,7 +772,7 @@ function resetLoginFlow() {
 
 async function initializeAdmin() {
   initializeBatch();
-  loadTournaments = initializeTournamentAdmin(api, escapeHtml);
+  loadTournaments = initializeTournamentAdmin(api, escapeHtml, () => allGames.map(game => game.nickname));
   initializeTeamSplitter(api, escapeHtml);
   // 卡面头像库由运行配置控制（默认关闭），登录后拿到配置再决定是否渲染，见 syncAvatarsPanel()
   initializeAliasesAdmin(api, escapeHtml);
@@ -940,7 +958,7 @@ function renderPublic() {
 function monthlyPlayers() {
   const month = cycleKey(today());
   const grouped = new Map();
-  const cycleGames = allGames.filter(game => cycleKey(game.date) === month);
+  const cycleGames = historicGames.filter(game => cycleKey(game.date) === month);
   cycleGames.forEach(game => {
     const player = grouped.get(game.nickname) ?? { nickname: game.nickname, games: 0, wins: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0 };
     player.games += 1;
@@ -1125,7 +1143,7 @@ function lookup(query) {
     return `<span title="${escapeHtml(where)}">${labels[key]} ${best ? best[key] : 0}</span>`;
   }).join(' / ');
   box.innerHTML = `<div class="flip-card"><div class="flip-inner"><div class="flip-face flip-front"><div class="lookup-card" data-player="${escapeHtml(player.nickname)}"><div class="lookup-heading"><h3>${escapeHtml(player.nickname)}</h3>${tagMarkup(player.nickname)}${badgeStrip(player.nickname)}${commentButton(player.nickname)}<button type="button" class="flip-btn flip-cta" data-flip>锦标赛荣誉簿 →</button></div>
-    <p class="field-help">${player.games >= leaderMinimum() ? `${player.games} 场 · 已达到参赛门槛；月度评选须当月满 20 场。` : `${player.games} 场 · 距离排名资格还差 ${leaderMinimum() - player.games} 场；单场纪录仍可上榜。`} 无需登录即可评分。</p>
+    <p class="field-help">${player.games >= leaderMinimum() ? `${player.games} 场 · 已达到参赛门槛；月度评选另按全站当前周期总场数的 30% 设门槛。` : `${player.games} 场 · 距离排名资格还差 ${leaderMinimum() - player.games} 场；单场纪录仍可上榜。`} 无需登录即可评分。</p>
     <div class="ai-panel"><div class="ai-total"><span>AI 评分</span><strong>${aiScore.toFixed(1)}</strong></div><div class="ai-dims">
     ${aiDimKeys.map(key => `<div><strong>${(aiDims[key] || 0).toFixed(1)}</strong><span>${dimLabels[key]} · ${key === 'winRate' ? rate(player).toFixed(1) + '%' : player[key].toFixed(1)}</span></div>`).join('')}
     </div><p class="ai-breakdown">胜率 ${rate(player).toFixed(1)}% × 60% = <b>${(rate(player) * 0.6).toFixed(1)}</b> ＋ 边际价值 ${marginalValue(player).toFixed(1)} ÷ 池内最高 ${(aiData.meta?.maxMV || 1).toFixed(1)} × 40% = <b>${(marginalValue(player) / (aiData.meta?.maxMV || 1) * 40).toFixed(1)}</b> → 原始 ${(rate(player) * 0.6 + marginalValue(player) / (aiData.meta?.maxMV || 1) * 40).toFixed(1)} ÷ 基准 ${(aiData.meta?.scoreBase || 1).toFixed(1)} × 100</p>
@@ -1281,7 +1299,9 @@ function applyScope() {
   allPlayers=aggregate(allGames); playerTags=tagsFor(allGames);
   // 榜单与 AI 评分按所选范围统计；评分基准池 = 上榜池（超过已分配场次 30% 的选手）
   aiData=aiRatings(allPlayers, leaderMinimum());
-  select('#scopeNote').textContent=initial?`首个新赛季前的比赛 · 场均榜按历史累计，月度评奖按自然月`:season?`${season.startsOn} 起${end?`，至 ${end} 前`:''} · 场均榜按历史累计，月度评奖按自然月`:'历史累计 · 月度评奖按全站自然月';
+  const range = initial ? '首个新赛季前的比赛' : season
+    ? `${season.startsOn} 起${end ? `，至 ${end} 前` : ''}` : '全部历史比赛';
+  select('#scopeNote').textContent = `场均榜统计范围：${range}。月度预测始终按全站当前评奖周期统计。`;
 }
 function renderExtras() {
   // 单场封神榜口径：常规赛 + 锦标赛逐场记录合并（锦标赛按同一赛季窗口过滤），同一人取各项最高值
@@ -1332,8 +1352,8 @@ function renderExtras() {
   const entryGames = historicGames.filter(game => cycleKey(game.date) === entry.month);
   const eligible = new Set(aggregate(entryGames).filter(player => player.games >= cycleMinimum(entryGames)).map(player => player.nickname));
     const awards = entry.awards.map(award => ({ ...award, names: award.names.filter(name => eligible.has(name)) })).filter(award => award.names.length);
-    return `<details class="archive-month"><summary>${escapeHtml(entry.month)} · 月度荣誉</summary><div class="honor-grid">${awards.map(a=>`<article class="honor-item gold-winner"><p class="eyebrow">${escapeHtml(a.title)}</p>${a.names.map(name=>`<div class="archived-player"><strong>${escapeHtml(name)}</strong>${commentButton(name, entry.month)}</div>`).join('')}${a.value?`<p>${escapeHtml(a.value)} · ${a.games} 场</p>`:''}</article>`).join('')||'<p class="empty">本月无满 20 场选手，暂无获奖者。</p>'}</div></details>`;
-  }).join('')||'<p class="empty">完整自然月结束后，这里记录每月获奖者。</p>';
+    return `<details class="archive-month"><summary>${escapeHtml(entry.month)} · 月度荣誉</summary><div class="honor-grid">${awards.map(a=>`<article class="honor-item gold-winner"><p class="eyebrow">${escapeHtml(a.title)}</p>${a.names.map(name=>`<div class="archived-player"><strong>${escapeHtml(name)}</strong>${commentButton(name, entry.month)}</div>`).join('')}${a.value?`<p>${escapeHtml(a.value)} · ${a.games} 场</p>`:''}</article>`).join('')||'<p class="empty">本周期暂无符合参赛门槛的获奖者。</p>'}</div></details>`;
+  }).join('')||'<p class="empty">评奖周期结束后，这里记录每月获奖者。</p>';
   const facts=[];
   const players=aggregate(historicGames), most=[...players].sort((a,b)=>b.games-a.games||a.nickname.localeCompare(b.nickname,'zh-CN'))[0];
   if(most) { const target=(Math.floor(most.games/10)+1)*10; facts.push(`${most.nickname} 已累计出场 ${most.games} 场，距离 ${target} 场里程碑还差 ${target-most.games} 场！`); }
@@ -1344,7 +1364,7 @@ function renderExtras() {
 }
 function renderSeasonStatus() {
   const current=seasonRows.find(s=>s.startsOn<=today());
-  select('#seasonStatus').textContent=`当前赛季：${current?`${current.name}（${current.startsOn} 起）`:'初始赛季（历史累计）'}。每月 11 日按北京时间自动切换，周期为当月 11 日至次月 10 日。`;
+  select('#seasonStatus').textContent=`当前赛季：${current?`${current.name}（${current.startsOn} 起）`:'初始赛季（历史累计）'}。北京时间每月 ${seasonResetDay} 日自动切换。`;
 }
 function initializeBatch() {
   initializeScreenshotUpload({ api, metrics, labels, escapeHtml, loadAdmin, today });
@@ -1352,7 +1372,7 @@ function initializeBatch() {
     event.preventDefault(); const button=event.submitter;button.disabled=true;
     try {
       await api('admin/seasons',{method:'POST',body:JSON.stringify({name:select('#seasonName').value,confirm:select('#seasonConfirm').checked})});
-      select('#seasonMessage').textContent='新赛季已开启，历史记录和自然月荣誉已保留。';select('#seasonForm').reset();
+      select('#seasonMessage').textContent='新赛季已开启，历史记录和周期荣誉已保留。';select('#seasonForm').reset();
       try {await loadAdmin();} catch {select('#seasonMessage').textContent+='列表刷新失败，请刷新页面查看。';}
     } catch(error) {select('#seasonMessage').textContent=error.message;} finally {button.disabled=false;}
   };

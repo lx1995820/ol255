@@ -106,14 +106,14 @@ export function findDuplicateNames(rows) {
   });
 }
 
-export async function recognizeScreenshot(api, rawImage, metrics) {
+export async function recognizeScreenshot(api, rawImage, metrics, { tournament = false } = {}) {
   const image = await ocrPayload(rawImage);
   let data;
   for (let attempt = 0; attempt < 2; attempt++) {
     // Kimi 限流属可等待的瞬时问题：服务端是「Kimi 优先」，这里排队后自动重试，不打扰使用人
     for (let wait = 0; ; wait++) {
       try {
-        data = await api('admin/recognize', { method: 'POST', body: JSON.stringify({ image, resolve: attempt > 0 }) });
+        data = await api('admin/recognize', { method: 'POST', body: JSON.stringify({ image, resolve: attempt > 0, tournament }) });
         break;
       } catch (error) {
         if (error.status === 429 && wait < 2) { await new Promise(resolve => setTimeout(resolve, 8000)); continue; }

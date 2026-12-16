@@ -1,0 +1,269 @@
+/* Only index.html loads these controls. The original court palette stays the default. */
+.theme-picker {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  color: #536558;
+}
+.theme-picker + .admin-link { margin-left: 8px; white-space: nowrap; }
+.theme-picker label { position: relative; cursor: pointer; }
+.theme-picker input { position: absolute; inset: 0; margin: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.theme-picker span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  min-height: 34px;
+  border-radius: 999px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.theme-picker svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; stroke-linecap: round; }
+.theme-picker input:checked + span { background: #273b32; color: #fffdf8; font-weight: 700; }
+.theme-picker input:focus-visible + span { outline: 2px solid var(--orange); outline-offset: 3px; }
+.theme-picker input:not(:checked):hover + span { color: var(--ink); }
+@media (max-width: 680px) {
+  .topbar .public-pill { display: none; }
+  .theme-picker + .admin-link { margin-left: 0; }
+  .theme-picker span { padding-inline: 10px; }
+}
+@media (max-width: 440px) {
+  .topbar { gap: 8px; padding-inline: 12px; }
+  .theme-picker span { gap: 4px; padding-inline: 8px; font-size: 12px; }
+  .theme-picker svg { width: 14px; height: 14px; }
+}
+@media (max-width: 370px) {
+  .theme-picker svg { display: none; }
+  .topbar .logo { font-size: 15px; }
+  .topbar .court-ball { width: 22px; height: 22px; }
+}
+@media (forced-colors: active) {
+  .theme-picker input:checked + span { outline: 2px solid Highlight; outline-offset: -3px; }
+}
+@media print { .theme-picker { display: none; } }
+
+@media screen {
+  :root[data-theme="neon"] {
+    color-scheme: dark;
+    --bg: #090a0f;
+    --ink: #f5f6fc;
+    --muted: #acafc0;
+    --line: #30313e;
+    --panel: #13141c;
+    --soft: #1b1c27;
+    --border: #434554;
+    --cyan: #38f4ee;
+    --pink: #ff3765;
+    --orange: #ff6285;
+    --green: var(--cyan);
+    --gold: #ffd480;
+    --split: linear-gradient(110deg, var(--cyan) 0 48%, var(--pink) 49% 100%);
+    background: var(--bg);
+    accent-color: var(--cyan);
+  }
+  [data-theme="neon"] body {
+    background: radial-gradient(ellipse 680px 560px at 12% 200px, #07313a52, transparent),
+                radial-gradient(ellipse 600px 520px at 92% 380px, #63163738, transparent), var(--bg);
+  }
+  [data-theme="neon"] ::selection { background: var(--cyan); color: var(--bg); }
+  [data-theme="neon"] .topbar { background: #0c0d12; border-bottom: 1px solid var(--line); }
+  [data-theme="neon"] .court-ball { color: white; filter: drop-shadow(-2px 0 #00e9ed) drop-shadow(2px 0 #ff2755); }
+  [data-theme="neon"] .logo { color: white; font-weight: 900; }
+  [data-theme="neon"] .public-pill,
+  [data-theme="neon"] .admin-link { color: var(--muted); border-color: var(--border); }
+  [data-theme="neon"] .theme-picker { background: var(--soft); color: var(--muted); }
+  [data-theme="neon"] .theme-picker input:checked + span {
+    color: #fff;
+    background: #090a0f;
+    box-shadow: -2px 0 var(--cyan), 2px 0 var(--pink);
+  }
+  [data-theme="neon"] .theme-picker input:checked + span svg { fill: var(--cyan); stroke: var(--cyan); filter: drop-shadow(2px 1px var(--pink)); }
+  [data-theme="neon"] .pulse-ticker { background: var(--panel); color: #d6d8e5; }
+  [data-theme="neon"] .ticker-label {
+    color: var(--bg);
+    background: var(--cyan);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 100%, 0 100%);
+    padding-right: 26px;
+    font-style: italic;
+  }
+
+  /* Two light sources, one ball. The illustration never covers the text or the live counter. */
+  [data-theme="neon"] .public-head {
+    background: radial-gradient(ellipse 31% 80% at 59% 34%, #09444b8a, transparent),
+                radial-gradient(ellipse 42% 90% at 79% 88%, #6b103885, transparent),
+                linear-gradient(115deg, #161923, #0d0e17 65%, #18111e);
+    border: 1px solid #353442;
+    box-shadow: none;
+    color: #fff;
+  }
+  [data-theme="neon"] .public-head::before {
+    inset: 0 0 0 auto;
+    width: 55%;
+    height: 100%;
+    background: url("./neon-basketball.svg") center / contain no-repeat;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  [data-theme="neon"] .public-head::after { background: var(--split); transform: skewX(-24deg); width: 84px; }
+  [data-theme="neon"] .public-head > div:first-child { width: 50%; }
+  [data-theme="neon"] .public-head h1 { font-weight: 900; letter-spacing: -.04em; transform: skewX(-6deg); }
+  [data-theme="neon"] .public-head h1 em { font-style: normal; color: white; text-shadow: -2px -1px #00cbd4, 2px 1px #ff2154; }
+  [data-theme="neon"] .public-head p:not(.eyebrow) { color: #c1c4d2; }
+  [data-theme="neon"] .public-head .head-number { border: 0; padding: 0; min-width: 12%; }
+  [data-theme="neon"] .public-head .head-number strong {
+    color: white;
+    font-size: clamp(44px, 6vw, 76px);
+    font-weight: 800;
+    font-style: italic;
+    text-shadow: -2px 0 #03cbd2, 2px 0 #ff2154;
+  }
+  [data-theme="neon"] .public-head .head-number span { color: #ececf5; letter-spacing: .14em; }
+  [data-theme="neon"] .public .eyebrow,
+  [data-theme="neon"] .comments-heading .eyebrow { color: var(--cyan); }
+  [data-theme="neon"] .public .card-title h2::before { background: var(--cyan); box-shadow: 3px 2px var(--pink); transform: skewX(-10deg); }
+  [data-theme="neon"] :is(.sync-status, .empty, .ghost, .card label, .honor-count, .pager-info, .pager-gap, .comments-toolbar, .comments-list time, .comments-empty, .player-comment-form label, .comment-form-footer small) { color: var(--muted); }
+  [data-theme="neon"] :is(.sync-status a, #refreshPublic, .admin-link:hover, .ghost:hover, .ranking-rules summary:hover) { color: var(--cyan); }
+  [data-theme="neon"] :is(.card, .player-comments-panel, .lookup-card) {
+    background: var(--panel);
+    border-color: var(--line);
+    box-shadow: none;
+  }
+  [data-theme="neon"] :is(.scope-control select, .search, .card select, .card input:not([type=checkbox]):not([type=file]), .player-comment-form select, .player-comment-form textarea) {
+    color: var(--ink);
+    background: var(--soft);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    min-height: 42px;
+    padding-inline: 12px;
+    max-width: 100%;
+  }
+  [data-theme="neon"] :is(input, textarea)::placeholder { color: #989caf; }
+  [data-theme="neon"] :is(input, textarea, select):focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  [data-theme="neon"] :is(.metric-tabs button, .flip-btn, .pager-btn) { color: #d4d5e2; background: var(--soft); border-color: var(--line); }
+  [data-theme="neon"] :is(.metric-tabs button:hover, .flip-btn:hover, .pager-btn:hover:not(:disabled)) { color: var(--cyan); border-color: var(--cyan); }
+  [data-theme="neon"] :is(.metric-tabs button.active, .pager-btn.active:not(:disabled)) { color: white; background: #ce1646; border-color: var(--pink); font-weight: 700; }
+  [data-theme="neon"] .primary { color: white; background: #ce1646; border-color: var(--pink); }
+  [data-theme="neon"] .primary:hover { background: #ac0e37; }
+  [data-theme="neon"] .leader-row-public[class*="rank-tier-"] { background: var(--soft); border-color: var(--line); }
+  [data-theme="neon"] .leader-row-public:hover { box-shadow: 0 4px 20px #0004; }
+  [data-theme="neon"] .leader-row-public .rank { font-style: italic; font-weight: 800; }
+  [data-theme="neon"] .leader-row-public.rank-tier-2 { border-left-color: var(--cyan); }
+  [data-theme="neon"] .leader-row-public.rank-tier-3 { border-left-color: var(--orange); }
+  [data-theme="neon"] .leader-row-public.rank-tier-2 .rank { color: var(--cyan); }
+  [data-theme="neon"] .leader-row-public.rank-tier-3 .rank { color: var(--orange); }
+  [data-theme="neon"] .bar { background: #363644; }
+  [data-theme="neon"] .bar i { background: linear-gradient(90deg, #298299, var(--cyan)); }
+  [data-theme="neon"] .leader-value::after { background: var(--split); }
+  [data-theme="neon"] .gold-winner,
+  [data-theme="neon"] .leader-row-public.rank-tier-1 {
+    background: linear-gradient(115deg, #352639, #201c2a 70%, #172832) !important;
+    border-color: #88633f !important;
+  }
+  [data-theme="neon"] .leader-row-public.rank-tier-1 .rank,
+  [data-theme="neon"] .gold-winner :is(.leader-value, b) { color: var(--gold); }
+  [data-theme="neon"] .rank-tier-1 .bar i { background: linear-gradient(90deg, var(--pink), var(--gold)); }
+  [data-theme="neon"] .player-tag {
+    --tag: var(--gold);
+    background: #292935;
+    background: color-mix(in srgb, var(--tag) 10%, #11121a);
+    border-color: transparent;
+    color: var(--tag);
+  }
+  [data-theme="neon"] .tag-1 { --tag: #ff8da6; }
+  [data-theme="neon"] .tag-2 { --tag: #80eeb2; }
+  [data-theme="neon"] .tag-3 { --tag: #88caff; }
+  [data-theme="neon"] .tag-4 { --tag: #d8afff; }
+  [data-theme="neon"] .tag-5 { --tag: #ffc28f; }
+
+  /* Player cards, SVG radar and the ratings drawer are rendered after the first data sync. */
+  [data-theme="neon"] .lookup-card { border-top-color: var(--cyan); }
+  [data-theme="neon"] :is(.ai-score, .ai-panel) { background: #102831; color: var(--cyan); border-color: #24515d; }
+  [data-theme="neon"] .ai-panel { background: linear-gradient(115deg, #102831, #161b2c); }
+  [data-theme="neon"] :is(.ai-total span, .ai-dims span, .ai-breakdown, .personal-records, .player-radar p, .player-form, .player-relations-note, .player-relations-heading > span, .player-relation-title span, .player-relation-card small, .player-relation-card .player-relation-empty, .player-relation-rank, .tournament-entry-head small, .tournament-team, .tournament-stats) { color: var(--muted); }
+  [data-theme="neon"] :is(.ai-total strong, .ai-dims strong, .ai-breakdown b, .player-relation-card b) { color: var(--cyan); }
+  [data-theme="neon"] :is(.ai-dims div, .player-relation-card, .club-members > span, .comment-danmaku, .danmaku-bullet) { background: var(--soft); border-color: var(--line); }
+  [data-theme="neon"] :is(.player-profile, .player-relation-card li, .comments-list li, .single-records, .single-records > div, td, .record-list li) { border-color: var(--line); }
+  [data-theme="neon"] .radar-grid { stroke: #484e66; }
+  [data-theme="neon"] .radar-shape { stroke: var(--cyan); fill: #1ee0e0; }
+  [data-theme="neon"] .player-radar text { fill: var(--ink); }
+  [data-theme="neon"] .form-win { background: #123b40; color: var(--cyan); }
+  [data-theme="neon"] .form-loss { background: #411c2d; color: #ff92a7; }
+  [data-theme="neon"] .player-comments-panel { border-color: var(--border); box-shadow: 0 14px 50px #0009; }
+  [data-theme="neon"] .comments-status { color: #ff92a7; }
+  [data-theme="neon"] .comment-trigger { background: #252635; border-color: #393b4d; color: #d5d6e6; }
+  [data-theme="neon"] .comment-trigger:hover { border-color: var(--cyan); color: var(--cyan); }
+  [data-theme="neon"] .rating-star { color: #737688; }
+  [data-theme="neon"] .rating-star.full { color: var(--gold); }
+  [data-theme="neon"] .rating-star.half {
+    color: transparent;
+    background-image: linear-gradient(90deg, var(--gold) 50%, #737688 50%);
+  }
+
+  /* Tournament, honors and game log */
+  [data-theme="neon"] :is(.honor-item, .honors .honor-item) { background: var(--soft); border-top-color: #2b919d; }
+  [data-theme="neon"] .honor-item:nth-child(3n + 2) { border-top-color: #bc3c60; }
+  [data-theme="neon"] .honor-item:nth-child(3n) { border-top-color: #7665b2; }
+  [data-theme="neon"] .honor-item::after { filter: brightness(1.8) saturate(.65); }
+  [data-theme="neon"] .honor-item.featured { background: linear-gradient(160deg, #312338, #1b1c27); }
+  [data-theme="neon"] .honor-candidates .rank-tier-1 { background: #ffd4800a; }
+  [data-theme="neon"] .honor-candidates li:first-child :is(.honor-rank, .honor-value) { color: var(--gold); }
+  [data-theme="neon"] :is(.tournament-banner, .tournament-bracket) { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+  [data-theme="neon"] .tournament-banner { background: linear-gradient(115deg, #112933, #151723 50%, #321a2b); overflow-wrap: anywhere; }
+  [data-theme="neon"] :is(.tournament-mvp strong, .bracket-match b) { color: var(--gold); }
+  [data-theme="neon"] :is(.mvp-reference, .mvp-stats, .bracket-round h4, .single-records span, th) { color: var(--muted); }
+  [data-theme="neon"] :is(.mvp-reference b, .mvp-stats b, .single-records span b, .section-kicker) { color: var(--cyan); }
+  [data-theme="neon"] .bracket-match { background: var(--soft); border-color: var(--border); box-shadow: none; }
+  [data-theme="neon"] .bracket-match div + div { border-color: var(--border); }
+  [data-theme="neon"] .bracket-match .winner { background: #13353e; color: var(--cyan); }
+  [data-theme="neon"] tbody tr:hover { background: var(--soft); }
+  [data-theme="neon"] .loss { color: #ff829e; }
+  [data-theme="neon"] :is(.round-filters label, .scope-control label, .scope-control select, .record-list li > div) { min-width: 0; }
+  [data-theme="neon"] :is(.team-candidates li, .lookup-heading) { flex-wrap: wrap; }
+  [data-theme="neon"] :is(.honor-item, .single-records, .lookup-heading, .club-members) { overflow-wrap: anywhere; }
+  [data-theme="neon"] .rating-trigger { max-width: 100%; }
+
+  @media (max-width: 800px) {
+    [data-theme="neon"] .public-head > div:first-child { width: 52%; }
+    [data-theme="neon"] .single-records > div { grid-template-columns: 48px repeat(2, minmax(0, 1fr)); }
+    [data-theme="neon"] .public-toolbar { display: flex; flex-wrap: wrap; gap: 10px; }
+    [data-theme="neon"] .search { margin-top: 0; flex: 1 1 230px; max-width: 100%; }
+    [data-theme="neon"] .tournament-podium { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  @media (max-width: 700px) {
+    [data-theme="neon"] .public-head { flex-direction: column; align-items: flex-start; padding: 26px 20px 24px; gap: 28px; }
+    [data-theme="neon"] .public-head > div:first-child { width: 100%; }
+    [data-theme="neon"] .public-head::before { inset: auto -55px -30px auto; width: min(90%, 375px); height: 210px; }
+    [data-theme="neon"] .public-head::after { left: 22px; }
+    [data-theme="neon"] .public-head h1 { font-size: clamp(23px, 7vw, 32px); }
+    [data-theme="neon"] .public-head .head-number { display: block; width: auto; text-align: left; padding-block: 14px; }
+    [data-theme="neon"] .public-head .head-number span { margin-top: 0; }
+    [data-theme="neon"] .leader-row-public { grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; padding: 14px 10px; }
+    [data-theme="neon"] .leader-row-public .comment-trigger { grid-column: 2 / -1; justify-self: start; }
+    [data-theme="neon"] .leader-row-public :is(.rank, .leader-value) { font-size: 20px; }
+    [data-theme="neon"] .tournament-podium { grid-template-columns: minmax(0, 1fr); }
+    [data-theme="neon"] .metric-tabs { display: grid; grid-template-columns: repeat(3, 1fr); }
+    [data-theme="neon"] .metric-tabs button { padding-inline: 6px; }
+    [data-theme="neon"] .tournament-mvp { max-width: 100%; }
+  }
+  @media (max-width: 380px) {
+    [data-theme="neon"] .public-head::before { right: -38px; }
+    [data-theme="neon"] .card { padding-inline: 12px; }
+    [data-theme="neon"] .player-tag { white-space: normal; }
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    [data-theme="neon"] .public-head::before { animation: ball-arrival .52s cubic-bezier(.2,.8,.26,1) both; }
+    @keyframes ball-arrival {
+      from { opacity: 0; transform: translate(-24px, 12px); }
+      to { opacity: 1; transform: translate(0); }
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-theme="neon"] .flip-inner { transition: none; }
+  }
+}

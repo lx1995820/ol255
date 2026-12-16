@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="560" height="320" viewBox="0 0 560 320" fill="none">
+  <defs>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2=".7">
+      <stop stop-color="#efffff"/>
+      <stop offset=".26" stop-color="#12f7ff"/>
+      <stop offset=".48" stop-color="#4498dc"/>
+      <stop offset=".69" stop-color="#9c3964"/>
+      <stop offset=".94" stop-color="#ff235b"/>
+      <stop offset="1" stop-color="#ffacc4"/>
+    </linearGradient>
+    <linearGradient id="streak">
+      <stop stop-color="#00ecf6" stop-opacity="0"/>
+      <stop offset=".4" stop-color="#00ecf6"/>
+      <stop offset=".68" stop-color="#ff225a"/>
+      <stop offset="1" stop-color="#ff225a" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="leather" cx=".28" cy=".23" r=".86">
+      <stop stop-color="#267985"/>
+      <stop offset=".29" stop-color="#133444"/>
+      <stop offset=".62" stop-color="#14162a"/>
+      <stop offset=".82" stop-color="#310f29"/>
+      <stop offset="1" stop-color="#a8174d"/>
+    </radialGradient>
+    <radialGradient id="rim">
+      <stop offset=".76" stop-color="#fff" stop-opacity="0"/>
+      <stop offset=".94" stop-color="#fff" stop-opacity=".25"/>
+      <stop offset="1" stop-color="white"/>
+    </radialGradient>
+    <mask id="light"><circle cx="220" cy="160" r="108" fill="url(#rim)"/></mask>
+    <pattern id="grain" width="5" height="4.4" patternUnits="userSpaceOnUse">
+      <circle cx="1" cy="1" r=".94" fill="#020209"/>
+      <circle cx="3.5" cy="3.2" r=".94" fill="#020209"/>
+    </pattern>
+    <clipPath id="ball"><circle cx="220" cy="160" r="108"/></clipPath>
+    <path id="seams" d="M108 160C159 125 279 125 332 160M220 48C179 88 179 233 220 272M132 86C157 82 163 109 151 141S143 220 163 259M286 70C224 85 214 191 323 206"/>
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="7"/>
+    </filter>
+  </defs>
+  <g transform="rotate(-24 220 160)">
+    <g stroke="url(#streak)">
+      <path d="M25 54H465M-7 62H380M-40 221H412M-28 267H392M17 274H402" opacity=".54"/>
+      <path d="M-12 105H397M14 198H540" stroke-width="9" opacity=".29"/>
+      <path d="M0 116H500M-30 244H376" stroke-width="2"/>
+    </g>
+    <path fill="#0cf6fb" d="M52 185h44l-15 4zM71 83h43l-7 3H92zM88 233h28l-10 4zM168 33h42l-13 2z"/>
+    <path fill="#ff2453" d="M326 129h151l-151 4zM342 85h50l-55 3zM316 228h24l-4 4h-20zM347 228h8l-4 4h-8z"/>
+    <circle cx="220" cy="160" r="126" stroke="url(#edge)" stroke-opacity=".44" stroke-dasharray="113 62 9 12 1 11 187 98"/>
+    <circle cx="220" cy="160" r="134" stroke="url(#edge)" stroke-width="5" stroke-dasharray="1 7" opacity=".58"/>
+    <circle cx="220" cy="160" r="108" stroke="url(#edge)" stroke-width="11" filter="url(#glow)"/>
+    <g clip-path="url(#ball)">
+      <circle cx="220" cy="160" r="108" fill="url(#leather)"/>
+      <circle cx="220" cy="160" r="108" fill="url(#edge)" mask="url(#light)"/>
+      <circle cx="220" cy="160" r="108" fill="url(#grain)" opacity=".55"/>
+      <use href="#seams" stroke="url(#edge)" stroke-width="8" opacity=".7"/>
+      <use href="#seams" stroke="#050712" stroke-width="5"/>
+    </g>
+    <circle cx="220" cy="160" r="108" stroke="url(#edge)" stroke-width="2"/>
+    <path d="M118 125a108 108 0 0 1 72-69" stroke="#aaffff" stroke-width="2.5"/>
+    <path d="M300 232a108 108 0 0 1-50 32" stroke="#ff99be" stroke-width="2.5"/>
+    <path d="M104 137C-38 165 26 202 226 199S470 156 338 141" stroke="url(#streak)" stroke-width="2.5"/>
+    <path d="M24 176Q131 213 336 193Q398 185 428 164" stroke="url(#streak)" stroke-width="1" opacity=".66"/>
+    <path fill="#fff" d="m122 115 2 12 12 2-12 2-2 12-2-12-12-2 12-2zm188 93 1 8 8 1-8 1-1 8-1-8-8-1 8-1z"/>
+  </g>
+</svg>

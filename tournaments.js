@@ -1,3 +1,4 @@
+import { setupTournamentNames } from './tournament-names.js';
 import { aggregate, statKeys, statLabels, chinaDate, mvpOutput } from './lib/statistics.js';
 import { prepareImage, recognizeScreenshot } from './screenshot-upload.js';
 
@@ -128,7 +129,7 @@ export function renderTournamentSection(tournaments, escapeHtml, ratingButton, i
   chooser.onchange=render;render();
 }
 
-export function initializeTournamentAdmin(api, escapeHtml) {
+export function initializeTournamentAdmin(api, escapeHtml, playerNames) {
   const root=document.querySelector('#tournamentAdmin');
   root.innerHTML=`<div class="card-title"><div><p class="eyebrow">TOURNAMENT DESK</p><h2>独立锦标赛管理</h2></div></div><p class="field-help">数据完全独立，不计入日常榜单、赛季、关系或月度荣誉。每届按一天录入；通常不超过 12 场，支持更多场次。保存中途进度可选“进行中”，核对完整后结束。新昵称可直接填写。</p>
     <label>赛事档案<select id="tournamentEditorChoice"><option value="">新建锦标赛</option></select></label><button type="button" class="ghost" id="reloadTournaments">重新加载已保存赛事</button>
@@ -138,13 +139,14 @@ export function initializeTournamentAdmin(api, escapeHtml) {
     <div class="form-grid">${['冠军','亚军','季军','殿军'].map((title,i)=>`<label>${title}阵容<textarea name="podium${i}" rows="2" placeholder="每行一个昵称，共 5 人"></textarea></label>`).join('')}</div><label>BO3 淘汰赛树（JSON · 选填，不填不影响保存）<textarea name="bracket" rows="6" placeholder='{"rounds":[{"name":"半决赛","matches":[{"a":"队伍A","b":"队伍B","aScore":2,"bScore":1,"winner":"队伍A"}]}]}'></textarea></label>
     <p class="field-help">每行填写一名选手一场的数据。同场编号相同，胜负用于区分两队，每队 5-6 人。结束赛事前每场至少 1 条记录即可（截图只有一方视角时也可以先保存，另一队后补）。删除行后需保存才生效。</p>
     <div class="tournament-ocr"><strong>截图识别锦标赛数据</strong><span>每张截图对应一场比赛，识别结果会加入下方草稿，仍需核对后保存。</span><input id="tournamentImages" type="file" accept="image/png,image/jpeg,image/webp,.png,.jpg,.jpeg,.webp" multiple><button type="button" class="ghost" id="recognizeTournamentImages">选择截图并识别</button><p id="tournamentOcrStatus" role="status"></p></div>
+    <div class="tournament-actions"><button type="button" class="ghost" id="replaceTournamentNames">本届名字替换</button><span class="field-help" id="replacementStatus" role="status">按原名批量替换，不写入昵称映射表。</span></div>
     <div class="shot-panel" id="tournamentShots" hidden><div class="shot-panel-head"><strong>战绩图对照</strong><span id="tournamentShotsHint">点缩略图放大，逐场核对下方草稿</span></div><div class="shot-strip" id="tournamentShotStrip"></div></div>
     <div class="table-wrap"><table class="batch-table"><thead><tr><th>场次</th><th>昵称</th>${statKeys.map(k=>`<th>${statLabels[k]}</th>`).join('')}<th>胜负</th><th>操作</th></tr></thead><tbody id="tournamentDraftRows"></tbody></table></div>
     <div class="tournament-actions"><button type="button" class="ghost" id="addTournamentRound">增加一场（10 行）</button><button type="button" class="ghost" id="addTournamentRow">增加选手行</button><button class="primary" type="submit">保存本届锦标赛 →</button></div></form><p id="tournamentAdminStatus" role="status"></p>`;
   const form=root.querySelector('form'), chooser=root.querySelector('#tournamentEditorChoice'), tbody=root.querySelector('tbody');
   // 注意：不要用 [role="status"] 选，页面里截图识别状态段落排在更前面，会把保存提示抢走导致“点了保存没反应”
   const message=root.querySelector('#tournamentAdminStatus');
-  let tournaments=[], current=null, saving=false, loaded=false;
+  let tournaments=[], current=null, saving=false, loaded=false, recognizing=false, draftVersion=0;
   const field=name=>form.elements.namedItem(name);
   // 战绩图对照：服务器已有图按「场次=图片序号」列出；本次识别的截图先用本地预览，保存前后都能对着改数据
   const shotPanel=root.querySelector('#tournamentShots'), shotStrip=root.querySelector('#tournamentShotStrip'), shotHint=root.querySelector('#tournamentShotsHint');
@@ -182,7 +184,18 @@ export function initializeTournamentAdmin(api, escapeHtml) {
     tr.querySelector('.shot-link').onclick=()=>openShotForRound(Number(tr.querySelector('[data-key="roundNumber"]').value));
     tbody.append(tr);
   };
+  const resetNames=setupTournamentNames(root, tbody, field, playerNames);
   const edit=()=>{
+    draftVersion++;
+    root.querySelector('#tournamentOcrStatus').textContent='';
+    // 重建草稿时丢弃旧预览，尤其不要让两次新建共用同一组截图。
+    for (let i=localShots.length-1; i>=0; i--) {
+      if (localShots[i].tid==='new') {
+        URL.revokeObjectURL(localShots[i].url);
+        localShots.splice(i,1);
+      }
+    }
+    resetNames();
     current=tournaments.find(t=>String(t.id)===chooser.value)||null;
     form.reset();field('date').value=current?.date||chinaDate();
     field('name').value=current?.name||'';field('status').value=current?.status||'ongoing';field('mvp').value=current?.mvp||'';
@@ -241,13 +254,36 @@ export function initializeTournamentAdmin(api, escapeHtml) {
   ocrButton.onclick=()=>imagePicker.click();
   imagePicker.onchange=async()=>{
     const files=[...imagePicker.files]; if(!files.length)return;
-    const date=field('date').value; let round=Math.max(0,...[...tbody.querySelectorAll('[data-key="roundNumber"]')].map(input=>Number(input.value)||0))+1;
-    ocrButton.disabled=true; ocrStatus.textContent=`正在识别 ${files.length} 张截图…`;
-    try { for(const file of files) { const image=await prepareImage(file); const data=await recognizeScreenshot(api,image,statKeys); data.rows.forEach(row=>appendRow({...row,roundNumber:round})); localShots.push({tid:shotOwner(),round,url:URL.createObjectURL(file)}); renderShots(); round++; } ocrStatus.textContent='识别完成，请核对下方数据及场次后保存；可在上方「战绩图对照」逐场放大比对。'; }
-    catch(error) { ocrStatus.textContent=`识别失败：${error.message}`; } finally { imagePicker.value=''; ocrButton.disabled=false; }
+    if (saving || recognizing) return;
+    const version=draftVersion, owner=shotOwner();
+    const controls=[chooser, root.querySelector('#reloadTournaments'), imagePicker, ocrButton,
+      form.querySelector('[type="submit"]'), root.querySelector('#addTournamentRound'), root.querySelector('#addTournamentRow')];
+    let round=Math.max(0,...[...tbody.querySelectorAll('[data-key="roundNumber"]')].map(input=>Number(input.value)||0))+1;
+    recognizing=true;
+    controls.forEach(control=>control.disabled=true);
+    ocrStatus.textContent=`正在识别 ${files.length} 张截图，完成后可切换赛事或保存。`;
+    try {
+      for (const file of files) {
+        const image=await prepareImage(file);
+        if (version!==draftVersion) return;
+        const data=await recognizeScreenshot(api,image,statKeys,{tournament:true});
+        if (version!==draftVersion || owner!==shotOwner()) return;
+        data.rows.forEach(row=>appendRow({...row,roundNumber:round}));
+        localShots.push({tid:owner,round,url:URL.createObjectURL(file)});
+        renderShots();
+        round++;
+      }
+      ocrStatus.textContent='识别完成，请核对数据及场次。临时账号可用「本届名字替换」统一修改。';
+    } catch(error) {
+      if (version===draftVersion) ocrStatus.textContent=`识别失败：${error.message}`;
+    } finally {
+      recognizing=false;
+      imagePicker.value='';
+      controls.forEach(control=>control.disabled=false);
+    }
   };
   form.onsubmit=async event=>{
-    event.preventDefault();if(saving)return;saving=true;
+    event.preventDefault();if(saving || recognizing)return;saving=true;
     const submitButton=form.querySelector('button[type="submit"]');
     const submitLabel=submitButton.textContent;
     const records=[...tbody.rows].map(tr=>Object.fromEntries([...tr.querySelectorAll('[data-key]')].map(input=>[input.dataset.key,input.value])));
