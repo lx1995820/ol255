@@ -1354,10 +1354,20 @@ function renderExtras() {
     const awards = entry.awards.map(award => ({ ...award, names: award.names.filter(name => eligible.has(name)) })).filter(award => award.names.length);
     return `<details class="archive-month"><summary>${escapeHtml(entry.month)} · 月度荣誉</summary><div class="honor-grid">${awards.map(a=>`<article class="honor-item gold-winner"><p class="eyebrow">${escapeHtml(a.title)}</p>${a.names.map(name=>`<div class="archived-player"><strong>${escapeHtml(name)}</strong>${commentButton(name, entry.month)}</div>`).join('')}${a.value?`<p>${escapeHtml(a.value)} · ${a.games} 场</p>`:''}</article>`).join('')||'<p class="empty">本周期暂无符合参赛门槛的获奖者。</p>'}</div></details>`;
   }).join('')||'<p class="empty">评奖周期结束后，这里记录每月获奖者。</p>';
+  // 球场快讯（出场里程碑 / 单场纪录 / 胜率）：常规赛与锦标赛逐场记录合并统计
+  const recordPool=[...historicGames];
+  for(const t of allTournaments){
+    const date=String(t.date).slice(0,10);
+    for(const r of (Array.isArray(t.records)?t.records:[])){
+      if(!r.nickname || r.roundNumber==null) continue;
+      recordPool.push({ nickname:r.nickname, date, roundNumber:r.roundNumber, result:r.result, pts:r.pts||0, reb:r.reb||0, ast:r.ast||0, stl:r.stl||0, blk:r.blk||0, id:-(t.id*10000+r.roundNumber), tournament:t.name });
+    }
+  }
+  const recordWhen=g=>g.tournament?`${g.date} · ${g.tournament} 第${g.roundNumber}场`:g.date;
   const facts=[];
-  const players=aggregate(historicGames), most=[...players].sort((a,b)=>b.games-a.games||a.nickname.localeCompare(b.nickname,'zh-CN'))[0];
+  const players=aggregate(recordPool), most=[...players].sort((a,b)=>b.games-a.games||a.nickname.localeCompare(b.nickname,'zh-CN'))[0];
   if(most) { const target=(Math.floor(most.games/10)+1)*10; facts.push(`${most.nickname} 已累计出场 ${most.games} 场，距离 ${target} 场里程碑还差 ${target-most.games} 场！`); }
-  for(const k of metrics) { const record=[...historicGames].sort((a,b)=>b[k]-a[k]||a.date.localeCompare(b.date)||a.id-b.id)[0]; if(record && record[k]>0) facts.push(`${record.nickname} 在 ${record.date} 创下单场${labels[k]} ${record[k]} 的纪录，谁来挑战？`); }
+  for(const k of metrics) { const record=[...recordPool].sort((a,b)=>b[k]-a[k]||String(a.date).localeCompare(String(b.date))||(a.roundNumber??0)-(b.roundNumber??0)||a.id-b.id)[0]; if(record && record[k]>0) facts.push(`${record.nickname} 在 ${recordWhen(record)} 创下单场${labels[k]} ${record[k]} 的纪录，谁来挑战？`); }
   const winning=players.filter(p=>p.games>=20 && rate(p)>=60).sort((a,b)=>rate(b)-rate(a))[0];
   if(winning) facts.push(`${winning.nickname} 已打满 ${winning.games} 场，胜率 ${rate(winning).toFixed(1)}%，大腿认证实至名归！`);
   select('#milestoneTicker').textContent=facts.join('　／　')||'等待第一场比赛，社区纪录从这里开始。';
