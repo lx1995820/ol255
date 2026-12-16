@@ -31,11 +31,29 @@
   restore();
   document.addEventListener('DOMContentLoaded', () => {
     const picker = document.getElementById('themePicker');
+    const cut = document.getElementById('themeCut');
+    const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
+    let cutTimer;
+    function finishCut() {
+      clearTimeout(cutTimer);
+      if (cut.open) cut.close();
+    }
+    cut.addEventListener('click', finishCut);
+    cut.addEventListener('close', () => { if (!cut.open) clearTimeout(cutTimer); });
+    cut.addEventListener('animationend', event => {
+      if (event.animationName === 'court-cut') finishCut();
+    });
+    window.addEventListener('pagehide', finishCut);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) finishCut(); });
     apply(root.dataset.theme);
     picker.hidden = false;
     picker.addEventListener('change', event => {
       apply(event.target.value);
       try { localStorage.setItem(key, root.dataset.theme); } catch { /* 仅本页生效 */ }
+      if (reduceMotion.matches || typeof cut.showModal !== 'function' || cut.open) return;
+      cut.querySelector('[data-cut-label]').textContent = root.dataset.theme === 'neon' ? '抖音风' : '经典';
+      cut.showModal();
+      cutTimer = setTimeout(finishCut, 5200);
     });
   });
   window.addEventListener('storage', event => {
@@ -64,6 +82,18 @@
 </div>
 <a class="admin-link" href="admin.html">管理员入口</a>
 </header>
+<dialog id="themeCut" class="theme-cut" aria-label="切换界面风格">
+  <div class="cut-arena" aria-hidden="true">
+    <div class="cut-lines"></div>
+    <div class="cut-type">MOMENT</div>
+    <div class="cut-orbit"></div>
+    <div class="cut-art"></div>
+    <div class="cut-caption"><strong>高光时刻</strong><span>球场脉搏 <i></i> <b data-cut-label></b></span></div>
+    <div class="cut-sweep"></div>
+  </div>
+  <button type="button" class="cut-skip" autofocus>跳过 <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 3 5 5-5 5M12 3v10"/></svg></button>
+  <div class="cut-progress" aria-hidden="true"></div>
+</dialog>
 <main class="portal public">
 <div class="pulse-ticker" aria-label="球场快讯"><span class="ticker-label">球场快讯</span><div class="ticker-window"><div id="milestoneTicker">正在读取真实比赛里程碑…</div></div></div><section class="portal-head public-head">
 <div>
