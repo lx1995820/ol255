@@ -5,9 +5,15 @@ const points = [100, 60, 35, 20, 10, 3];
 const statAwards = statKeys.map(key => statLabels[key] + '王');
 const firstDifference = (a, b) => a.counts.findIndex((n, i) => n !== b.counts[i]);
 
+// 只处理已确认的这一期归档，不能将临时赛事账号作为全局别名。
+function monthlyWinner(month, title, name) {
+  if (month === '2026-09' && title === '盖帽王' && name === '王建国（国一班巴）') return '王建国';
+  return name;
+}
+
 export function rankHonors(tournaments, archives) {
   const players = new Map();
-  function award(name, index, date, source, title, note = '') {
+  function award(name, index, date, source, title, note = '', archivedName = '') {
     const nickname = name?.trim();
     if (!nickname) return;
     if (!players.has(nickname)) {
@@ -16,7 +22,7 @@ export function rankHonors(tournaments, archives) {
     const player = players.get(nickname);
     player.counts[index]++;
     player.score += points[index];
-    player.honors.push({ index, date, source, title, note });
+    player.honors.push({ index, date, source, title, note, archivedName });
   }
 
   for (const t of tournaments) {
@@ -45,9 +51,15 @@ export function rankHonors(tournaments, archives) {
     for (const item of month.awards || []) {
       const index = item.title === '月度 MVP' ? 0 : statAwards.includes(item.title) ? 5 : -1;
       if (index === -1 || (index === 5 && Number(item.value) === 0)) continue;
-      for (const name of new Set(item.names)) {
+      const winners = new Map();
+      for (const original of item.names) {
+        const name = monthlyWinner(month.month, item.title, original);
+        if (!winners.has(name) || name !== original) winners.set(name, original);
+      }
+      for (const [name, original] of winners) {
         award(name, index, month.month, '月度荣誉', item.title,
-          item.value ? `${index === 5 ? '场均' : '评分'} ${item.value} · ${item.games} 场` : '');
+          item.value ? `${index === 5 ? '场均' : '评分'} ${item.value} · ${item.games} 场` : '',
+          original === name ? '' : original);
       }
     }
   }
@@ -85,7 +97,8 @@ export function createHistoryRanking(root, escapeHtml) {
   function render() {
     const open = new Set([...list.querySelectorAll('details[open]')].map(el => el.dataset.name));
     const query = filter.value.trim().toLowerCase();
-    const matches = rows.filter(p => p.nickname.toLowerCase().includes(query));
+    const matches = rows.filter(p => p.nickname.toLowerCase().includes(query) ||
+      p.honors.some(h => h.archivedName.toLowerCase().includes(query)));
     const pages = Math.ceil(matches.length / size);
     page = Math.max(0, Math.min(page, pages - 1));
     list.innerHTML = matches.slice(page * size, (page + 1) * size).map(p => {
@@ -101,7 +114,7 @@ export function createHistoryRanking(root, escapeHtml) {
         <div class="history-breakdown">
           <strong>${p.reason}</strong>
           <p>荣誉积分 = ${p.counts.map((n, i) => n ? `${categories[i]} ${n}×${points[i]}` : '').filter(Boolean).join(' + ')} = ${p.score} 分</p>
-          <ul>${p.honors.map(h => `<li><b>${escapeHtml(h.title)}</b><span>${escapeHtml(h.date)} · ${escapeHtml(h.source)}</span><span>${escapeHtml(h.note)}</span></li>`).join('')}</ul>
+          <ul>${p.honors.map(h => `<li><b>${escapeHtml(h.title)}</b><span>${escapeHtml(h.date)} · ${escapeHtml(h.source)}${h.archivedName ? ' · 归档原名 ' + escapeHtml(h.archivedName) : ''}</span><span>${escapeHtml(h.note)}</span></li>`).join('')}</ul>
         </div>
       </details>`;
     }).join('') || `<p class="empty">${rows.length ? '未找到匹配的获奖选手。' : '暂无已结算荣誉。'}</p>`;
