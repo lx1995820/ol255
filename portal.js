@@ -6,6 +6,7 @@ import { initializeAliasesAdmin } from './aliases-admin.js';
 import { initializeSiteConfig } from './site-config.js';
 import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput, mvpDefWeights, setMvpDefWeights, mvpScoreWeights, setMvpScoreWeights, setSeasonResetDay, seasonResetDay, cycleKey, cycleStart, cycleMinimum, weightText } from './lib/statistics.js';
 import { initializePlayerComments, stars } from './player-comments.js';
+import { createHistoryRanking } from './history-rank.js';
 
 // 应用外壳兜底：ol255.netlify.app 这个共享子域在 Netlify 部分边缘节点上偶发 404（约 3 成），
 // 属于域名映射问题，页面代码没问题。装一个 Service Worker 缓存外壳，打开过一次之后
@@ -35,6 +36,7 @@ let scopeBounds = { min: null, max: null };
 const inScopeDate = date => (!scopeBounds.min || date >= scopeBounds.min) && (!scopeBounds.max || date < scopeBounds.max);
 let seasonRows = [];
 let honorHistory = [];
+const updateHistoryRanking = isAdmin ? null : createHistoryRanking(document.querySelector('#historyRank'), escapeHtml);
 let scopeInitialized = false;
 let playerTags = new Map();
 let aiData = { scores: new Map(), dims: new Map() };
@@ -1088,27 +1090,10 @@ function bindFlip(box) {
   box.querySelectorAll('[data-flip]').forEach(btn => { btn.onclick = () => inner.classList.toggle('flipped'); });
 }
 
-// 比赛场次默认固定在页面最下方；只有精确匹配到某位球员时，才临时移到球员卡片下方
-// （回到底部靠移动节点，不用 CSS order，保证表格里的输入框、分页、滚动位置都不受影响）
-function placeGameLog(up) {
-  const section = select('#gameLogSection');
-  const main = section?.parentElement;
-  if (!section || !main) return;
-  if (up) {
-    const anchor = select('#playerResult');
-    if (anchor && anchor.nextElementSibling !== section) anchor.after(section);
-    return;
-  }
-  const footer = main.querySelector('footer');
-  if (footer && section.nextElementSibling !== footer) main.insertBefore(section, footer);
-}
-
 function lookup(query) {
   const box = select('#playerResult');
   const wanted = query.trim();
-  // 先判断是否真有这位球员：没输入、或者输入没对上名字，比赛场次都留在页面底部
   const player = wanted ? allPlayers.find(candidate => candidate.nickname === wanted) : undefined;
-  placeGameLog(Boolean(player));
   if (!wanted) { box.hidden = true; return; }
   box.hidden = false;
   if (!player) {
@@ -1195,11 +1180,13 @@ async function refreshPublic() {
     // 运行配置（权重、赛季切换日、功能开关）以数据库 app_settings 为准：后台改完即时生效，前端不用重新发版
     applyRuntimeConfig(data.config, data.mvpDefWeights);
     seasonRows = data.seasons;
-  syncRoundImages(data.roundImages);
-    honorHistory = data.honors;
+    syncRoundImages(data.roundImages);
+    // 归档时已应用当期参赛门槛，后续改名和补录不应让已获奖项消失。
+    honorHistory = data.honors || [];
     allTournaments = data.tournaments || [];
     allTournamentImages = data.tournamentImages || [];
     renderTournamentSection(allTournaments, escapeHtml, commentButton, allTournamentImages);
+    updateHistoryRanking(allTournaments, honorHistory);
     populateSeasonScope();
     applyScope();
     updateMonth();
@@ -1237,7 +1224,48 @@ async function refreshPublic() {
   }
 }
 
+function initializeCourtTabs() {
+  const strip = select('.court-tabs');
+  const scope = select('.scope-control');
+  const tabs = [...strip.querySelectorAll('[role="tab"]')];
+  const current = new URL(location.href).searchParams.get('view');
+  function activate(tab, userAction = false) {
+    const view = tab.getAttribute('aria-controls');
+    const wasPinned = userAction && strip.getBoundingClientRect().top <= 1;
+    for (const item of tabs) {
+      const selected = item === tab;
+      item.tabIndex = selected ? 0 : -1;
+      item.setAttribute('aria-selected', String(selected));
+      document.getElementById(item.getAttribute('aria-controls')).hidden = !selected;
+    }
+    scope.hidden = view !== 'daily' && view !== 'games';
+    if (!userAction) return;
+    if (wasPinned) {
+      const start = scope.hidden ? document.getElementById(view) : scope;
+      start.scrollIntoView({ block: 'start' });
+    }
+    if (location.protocol !== 'file:') {
+      const url = new URL(location.href);
+      url.searchParams.set('view', view);
+      history.replaceState(history.state, '', url);
+    }
+  }
+  tabs.forEach((tab, i) => {
+    tab.onclick = () => activate(tab, true);
+    tab.onkeydown = event => {
+      const next = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
+      if (next == null) return;
+      event.preventDefault();
+      const target = tabs[(next + tabs.length) % tabs.length];
+      target.focus();
+      activate(target, true);
+    };
+  });
+  activate(tabs.find(tab => tab.getAttribute('aria-controls') === current) || tabs[0]);
+}
+
 function initializePublic() {
+  initializeCourtTabs();
   select('#seasonScope').onchange = () => { applyScope(); renderPublic(); renderPublicGames(); renderHonors(); renderExtras(); lookup(select('#publicSearch').value); };
   select('#publicGameRows').addEventListener('click', event => {
     const img = event.target.closest('.round-thumb');
@@ -1301,7 +1329,7 @@ function applyScope() {
   aiData=aiRatings(allPlayers, leaderMinimum());
   const range = initial ? '首个新赛季前的比赛' : season
     ? `${season.startsOn} 起${end ? `，至 ${end} 前` : ''}` : '全部历史比赛';
-  select('#scopeNote').textContent = `场均榜统计范围：${range}。月度预测始终按全站当前评奖周期统计。`;
+  select('#scopeNote').textContent = `日常榜单和比赛记录统计范围：${range}。`;
 }
 function renderExtras() {
   // 单场封神榜口径：常规赛 + 锦标赛逐场记录合并（锦标赛按同一赛季窗口过滤），同一人取各项最高值
@@ -1349,9 +1377,7 @@ function renderExtras() {
     .sort((a, b) => b.best.pts - a.best.pts || b.times - a.times || a.nickname.localeCompare(b.nickname, 'zh-CN'));
   select('#relationshipRows').innerHTML+=`<article class="honor-item club-card"><h3>25 分俱乐部成员</h3><p class="field-help">常规赛与锦标赛合并统计；挂了小图的成员可点击查看当场战绩截图。</p><div class="club-members">${clubList.map(m=>`<span>${m.best.thumb?`<img class="club-thumb" loading="lazy" src="${m.best.thumb}" data-full="${m.best.full}" alt="${escapeHtml(m.nickname)} 当场战绩截图">`:''}<strong>${escapeHtml(m.nickname)}</strong>${tagMarkup(m.nickname)}<small>最高 ${m.best.pts} 分 · ${escapeHtml(m.best.label)}${m.times>1?` · 共 ${m.times} 次 25+`:''}</small>${commentButton(m.nickname)}</span>`).join('')||'<p class="empty">等待首位单场 25 分选手</p>'}</div></article>`;
   select('#honorWall').innerHTML=honorHistory.map(entry=>{
-  const entryGames = historicGames.filter(game => cycleKey(game.date) === entry.month);
-  const eligible = new Set(aggregate(entryGames).filter(player => player.games >= cycleMinimum(entryGames)).map(player => player.nickname));
-    const awards = entry.awards.map(award => ({ ...award, names: award.names.filter(name => eligible.has(name)) })).filter(award => award.names.length);
+    const awards = entry.awards;
     return `<details class="archive-month"><summary>${escapeHtml(entry.month)} · 月度荣誉</summary><div class="honor-grid">${awards.map(a=>`<article class="honor-item gold-winner"><p class="eyebrow">${escapeHtml(a.title)}</p>${a.names.map(name=>`<div class="archived-player"><strong>${escapeHtml(name)}</strong>${commentButton(name, entry.month)}</div>`).join('')}${a.value?`<p>${escapeHtml(a.value)} · ${a.games} 场</p>`:''}</article>`).join('')||'<p class="empty">本周期暂无符合参赛门槛的获奖者。</p>'}</div></details>`;
   }).join('')||'<p class="empty">评奖周期结束后，这里记录每月获奖者。</p>';
   // 球场快讯（出场里程碑 / 单场纪录 / 胜率）：常规赛与锦标赛逐场记录合并统计
