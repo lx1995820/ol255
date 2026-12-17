@@ -12,6 +12,7 @@
 <meta property="og:description" content="球场脉搏记录 NBA2KOL2 5v5 比赛表现，提供公开榜单、选手查询与管理员比赛管理。">
 <link rel="stylesheet" href="portal.css">
 <link rel="stylesheet" href="enhancements.css">
+<link rel="stylesheet" href="merge-names.css">
 </head>
 <body>
 <div id="login" class="login">
@@ -177,6 +178,38 @@
 <button id="renameConfirm" class="primary" type="button">确认修改以上记录 →</button>
 </div>
 <p id="renameStatus" class="field-help" role="status"></p>
+</section>
+<section class="card" id="mergeCard" aria-labelledby="mergeHeading">
+<div class="card-title">
+<div><p class="eyebrow">MERGE PLAYERS</p><h2 id="mergeHeading">合并选手昵称</h2></div>
+<span class="public-note">一次处理一名选手</span>
+</div>
+<p class="field-help">把同一个人的多种写法合到一个名字下。比如先把「猪哥」合入「猪咪」，再单独把「老胡」合入「胡金秋」。只改某天或某届比赛，请用上方「一键修改ID」。</p>
+<form id="mergeForm">
+<fieldset id="mergeFields">
+<div class="merge-grid">
+<label>合并范围<select id="mergeScope">
+<option value="all">常规赛 + 锦标赛</option>
+<option value="games">仅常规赛</option>
+<option value="tournaments">仅锦标赛</option>
+</select></label>
+<div><div id="mergeSources"><label>旧昵称<input name="source" list="mergePlayers" placeholder="如 猪哥" maxlength="80" required autocomplete="off"></label></div>
+<button type="button" class="ghost" id="mergeAdd">＋ 添加同一人的其他昵称</button></div>
+<span class="merge-direction" aria-hidden="true">→</span>
+<label>保留昵称<input id="mergeTo" list="mergePlayers" placeholder="如 猪咪" maxlength="80" required autocomplete="off"></label>
+<button type="submit" id="mergePreview" class="primary">预览合并</button>
+</div>
+<datalist id="mergePlayers"></datalist>
+<p class="field-help" id="mergeScopeHint"></p>
+<label id="mergeRememberLabel"><input type="checkbox" id="mergeRemember">把旧昵称加入 ID 映射，今后常规赛截图识别和批量导入时自动替换</label>
+</fieldset>
+</form>
+<div id="mergeResult" hidden>
+<div id="mergeReport"></div>
+<button type="button" id="mergeConfirm" class="primary" hidden>确认合并</button>
+<button type="button" id="mergeCancel" class="ghost">取消预览</button>
+</div>
+<p id="mergeStatus" class="field-help" role="status" aria-live="polite"></p>
 </section>
 <section class="card" id="aliasesAdmin"></section>
 <section class="card" id="siteConfig"></section>

@@ -148,6 +148,11 @@ export function initializeTournamentAdmin(api, escapeHtml, playerNames) {
   const message=root.querySelector('#tournamentAdminStatus');
   let tournaments=[], current=null, saving=false, loaded=false, recognizing=false, draftVersion=0;
   const field=name=>form.elements.namedItem(name);
+  // 粘贴解析、名字替换和增删行不一定触发 input，按实际表单内容判断是否有草稿。
+  const draftSnapshot=()=>JSON.stringify(Array.from(form.elements,control=>control.value));
+  const mergeWarning='本届昵称已合并，当前草稿已保留，不能直接覆盖新名单。请先复制未保存的内容，再点「重新加载已保存赛事」核对后补录。';
+  let cleanDraft='', mergeBlocked=false, mergeVersion=0;
+  const staleAfterMerge=new Set();
   // 战绩图对照：服务器已有图按「场次=图片序号」列出；本次识别的截图先用本地预览，保存前后都能对着改数据
   const shotPanel=root.querySelector('#tournamentShots'), shotStrip=root.querySelector('#tournamentShotStrip'), shotHint=root.querySelector('#tournamentShotsHint');
   const viewer=createShotViewer();
@@ -202,13 +207,22 @@ export function initializeTournamentAdmin(api, escapeHtml, playerNames) {
     for(let i=0;i<4;i++)field(`podium${i}`).value=(current?.podium[i]||[]).join('\n');
     field('bracket').value=current?.bracket?.rounds?.length?JSON.stringify(current.bracket,null,2):'';
     tbody.innerHTML='';(current?.records||[]).forEach(appendRow);
+    cleanDraft=draftSnapshot();
+    mergeBlocked=!!current && staleAfterMerge.has(current.id);
     renderShots();
-    message.textContent=current?'正在编辑已保存赛事；修改后请保存。':'填写名称和日期即可启动锦标赛，随后可持续补录比赛。';
+    message.textContent=mergeBlocked?mergeWarning:current?'正在编辑已保存赛事；修改后请保存。':'填写名称和日期即可启动锦标赛，随后可持续补录比赛。';
+  };
+  const updateChoices=selected=>{
+    chooser.innerHTML='<option value="">新建锦标赛</option>'+tournaments.map(t=>`<option value="${t.id}">${escapeHtml(t.name)} · ${escapeHtml(t.date)}</option>`).join('');
+    chooser.value=tournaments.some(t=>String(t.id)===String(selected))?String(selected):'';
   };
   const load=async(selected=chooser.value)=>{
-    const response=await api('admin/tournaments');tournaments=response.tournaments;serverShots=response.images||[];
-    chooser.innerHTML='<option value="">新建锦标赛</option>'+tournaments.map(t=>`<option value="${t.id}">${escapeHtml(t.name)} · ${escapeHtml(t.date)}</option>`).join('');
-    chooser.value=tournaments.some(t=>String(t.id)===String(selected))?String(selected):'';edit();loaded=true;
+    const version=mergeVersion;
+    const response=await api('admin/tournaments');
+    if(version!==mergeVersion)return;
+    tournaments=response.tournaments;serverShots=response.images||[];
+    staleAfterMerge.clear();
+    updateChoices(selected);edit();loaded=true;
   };
   chooser.onchange=edit;
   root.querySelector('#reloadTournaments').onclick=()=>load().catch(error=>message.textContent=error.message);
@@ -283,7 +297,9 @@ export function initializeTournamentAdmin(api, escapeHtml, playerNames) {
     }
   };
   form.onsubmit=async event=>{
-    event.preventDefault();if(saving || recognizing)return;saving=true;
+    event.preventDefault();if(saving || recognizing)return;
+    if(mergeBlocked){message.textContent=mergeWarning;message.scrollIntoView({block:'nearest'});return;}
+    saving=true;
     const submitButton=form.querySelector('button[type="submit"]');
     const submitLabel=submitButton.textContent;
     const records=[...tbody.rows].map(tr=>Object.fromEntries([...tr.querySelectorAll('[data-key]')].map(input=>[input.dataset.key,input.value])));
@@ -303,22 +319,25 @@ export function initializeTournamentAdmin(api, escapeHtml, playerNames) {
       // 保存前先取一次最新 revision：别的窗口或补录脚本提交过之后，本地版本会过期而被 409 拒绝
       let revision=current?.revision;
       if(current){
-        try { const fresh=await api('admin/tournaments'); tournaments=fresh.tournaments; revision=tournaments.find(t=>String(t.id)===String(current.id))?.revision ?? revision; }
+        const version=mergeVersion;
+        try { const fresh=await api('admin/tournaments'); if(version===mergeVersion)tournaments=fresh.tournaments; revision=tournaments.find(t=>String(t.id)===String(current.id))?.revision ?? revision; }
         catch { /* 取不到就按本地版本提交，服务端仍会校验 */ }
       }
+      if(mergeBlocked)throw new Error(mergeWarning);
       const body={...payload,...(current?{revision}:{})};
       const response=await api(endpoint,{method,body:JSON.stringify(body)});
+      if(mergeBlocked){message.textContent=mergeWarning;return;}
       const saved=response.tournament;
       // 新建赛事保存后，把「本次识别」的本地截图挂到新赛事下，编辑时仍能按场次对照
       if(previousOwner==='new')localShots.forEach(shot=>{ if(shot.tid==='new') shot.tid=String(saved.id); });
       tournaments=[saved,...tournaments.filter(t=>String(t.id)!==String(saved.id))];
-      chooser.innerHTML='<option value="">新建锦标赛</option>'+tournaments.map(t=>`<option value="${t.id}">${escapeHtml(t.name)} · ${escapeHtml(t.date)}</option>`).join('');
-      chooser.value=String(saved.id);edit();
+      updateChoices(saved.id);edit();
       message.textContent=records.length
         ? `已保存「${saved.name}」：${new Set(records.map(r=>r.roundNumber)).size} 场 · ${records.length} 条记录，公开分区自动刷新。`
         : `已保存「${saved.name}」的名次与 MVP，逐场数据随后可继续补录。`;
       message.scrollIntoView({block:'nearest'});
     } catch(error){
+      if(mergeBlocked){message.textContent=mergeWarning;return;}
       message.textContent=`保存失败：${error.message}${[401,403].includes(error.status)?'（登录已过期，请重新登录后台再保存）':''}`;
       message.scrollIntoView({block:'center'});
       if(error.status===409) root.querySelector('#reloadTournaments').click();
@@ -326,5 +345,32 @@ export function initializeTournamentAdmin(api, escapeHtml, playerNames) {
     finally{saving=false;submitButton.textContent=submitLabel;root.querySelectorAll('button,input,textarea,select').forEach(el=>el.disabled=false);}
   };
   // Loaded only after the existing administrator role check succeeds.
-  return ()=>loaded ? Promise.resolve() : load().catch(error=>{message.textContent=error.message;});
+  const loadTournaments=()=>loaded ? Promise.resolve() : load().catch(error=>{message.textContent=error.message;});
+  loadTournaments.getTournaments=()=>loaded ? tournaments : null;
+  // 必须先锁住旧名单，即使后续刷新失败也不能用旧表单覆盖本次合并。
+  loadTournaments.markMerged=affectedIds=>{
+    mergeVersion++;
+    for(const id of affectedIds)staleAfterMerge.add(id);
+    if(current && staleAfterMerge.has(current.id)){
+      mergeBlocked=true;
+      message.textContent=mergeWarning;
+    }
+  };
+  loadTournaments.syncAfterMerge=freshTournaments=>{
+    const affected=current && staleAfterMerge.has(current.id);
+    staleAfterMerge.clear();
+    tournaments=freshTournaments;
+    updateChoices(chooser.value);
+    loaded=true;
+    if(!affected)return '';
+    if(saving || recognizing || root.querySelector('.cup-names[open]') || draftSnapshot()!==cleanDraft){
+      mergeBlocked=true;
+      message.textContent=mergeWarning;
+      return mergeWarning;
+    }
+    edit();
+    message.textContent='本届昵称已合并，赛事名单和逐场数据已更新。';
+    return '';
+  };
+  return loadTournaments;
 }

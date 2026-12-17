@@ -3,6 +3,8 @@ import { renderTournamentSection, initializeTournamentAdmin, setTournamentMvpWei
 import { initializeTeamSplitter } from './team-splitter.js';
 import { initializeAvatarsAdmin } from './avatars-admin.js';
 import { initializeAliasesAdmin } from './aliases-admin.js';
+import { initializeNameMerge } from './merge-names.js';
+import { awardWinners } from './lib/award-names.js';
 import { initializeSiteConfig } from './site-config.js';
 import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput, mvpDefWeights, setMvpDefWeights, mvpScoreWeights, setMvpScoreWeights, setSeasonResetDay, seasonResetDay, cycleKey, cycleStart, cycleMinimum, weightText } from './lib/statistics.js';
 import { initializePlayerComments, stars } from './player-comments.js';
@@ -47,6 +49,7 @@ let publicFailStreak = 0;
 let publicRetryTimer = null;
 let savingGame = false;
 let loadTournaments;
+let reloadAliases;
 let ratingSummaries = [];
 let cumulativeRatings = [];
 let ratingsAvailable = false;
@@ -644,6 +647,8 @@ async function loadAdmin() {
   applyRuntimeConfig(data.config, data.mvpDefWeights);
   allGames = data.games;
   allPlayers = data.players;
+  allTournaments = data.tournaments || [];
+  honorHistory = data.honors || [];
   seasonRows = data.seasons;
   syncRoundImages(data.roundImages);
   renderSeasonStatus();
@@ -678,6 +683,7 @@ async function bootAdmin() {
   select('#login').hidden = true;
   select('#adminApp').hidden = false;
   syncAvatarsPanel();
+  reloadAliases().catch(() => { select('#aliasesAdmin details').open = true; });
 }
 
 // 卡面头像库：总开关在数据库（app_settings.FEATURE_AVATAR_LIBRARY，默认关）。
@@ -777,7 +783,30 @@ async function initializeAdmin() {
   loadTournaments = initializeTournamentAdmin(api, escapeHtml, () => allGames.map(game => game.nickname));
   initializeTeamSplitter(api, escapeHtml);
   // 卡面头像库由运行配置控制（默认关闭），登录后拿到配置再决定是否渲染，见 syncAvatarsPanel()
-  initializeAliasesAdmin(api, escapeHtml);
+  reloadAliases = initializeAliasesAdmin(api, escapeHtml);
+  const resetMerge = initializeNameMerge({
+    api, escapeHtml,
+    getData: () => ({
+      games: allGames, tournaments: loadTournaments.getTournaments() ?? allTournaments, honors: honorHistory,
+    }),
+    canMerge: plan => {
+      const edited = allGames.find(game => String(game.id) === select('#gameId').value);
+      if (plan.totals.games && (savingGame || (edited && plan.names.includes(edited.nickname)))) return false;
+      return !plan.tournaments.length || !select('#tournamentForm button[type="submit"]').disabled;
+    },
+    afterMerge: async plan => {
+      resetRenamePreview();
+      if (plan.tournaments.length) loadTournaments.markMerged(plan.tournaments.map(t => t.id));
+      if (plan.totals.games && plan.names.includes(select('#filter').value.trim())) {
+        select('#filter').value = plan.to;
+        gamePages.admin = 1;
+      }
+      await loadAdmin();
+      const warning = plan.tournaments.length ? loadTournaments.syncAfterMerge(allTournaments) : '';
+      if (plan.totals.aliases) await reloadAliases();
+      return warning;
+    },
+  });
   initializeSiteConfig(api, escapeHtml);
   // 比赛记录里的当场截图：点击缩略图放大查看原图
   select('#gameRows').addEventListener('click', event => {
@@ -815,6 +844,9 @@ async function initializeAdmin() {
     setSession('');
     allGames = [];
     allPlayers = [];
+    allTournaments = [];
+    honorHistory = [];
+    resetMerge();
     resetForm();
     resetLoginFlow();
     select('#loginStatus').textContent = '';
@@ -1377,8 +1409,14 @@ function renderExtras() {
     .sort((a, b) => b.best.pts - a.best.pts || b.times - a.times || a.nickname.localeCompare(b.nickname, 'zh-CN'));
   select('#relationshipRows').innerHTML+=`<article class="honor-item club-card"><h3>25 分俱乐部成员</h3><p class="field-help">常规赛与锦标赛合并统计；挂了小图的成员可点击查看当场战绩截图。</p><div class="club-members">${clubList.map(m=>`<span>${m.best.thumb?`<img class="club-thumb" loading="lazy" src="${m.best.thumb}" data-full="${m.best.full}" alt="${escapeHtml(m.nickname)} 当场战绩截图">`:''}<strong>${escapeHtml(m.nickname)}</strong>${tagMarkup(m.nickname)}<small>最高 ${m.best.pts} 分 · ${escapeHtml(m.best.label)}${m.times>1?` · 共 ${m.times} 次 25+`:''}</small>${commentButton(m.nickname)}</span>`).join('')||'<p class="empty">等待首位单场 25 分选手</p>'}</div></article>`;
   select('#honorWall').innerHTML=honorHistory.map(entry=>{
-    const awards = entry.awards;
-    return `<details class="archive-month"><summary>${escapeHtml(entry.month)} · 月度荣誉</summary><div class="honor-grid">${awards.map(a=>`<article class="honor-item gold-winner"><p class="eyebrow">${escapeHtml(a.title)}</p>${a.names.map(name=>`<div class="archived-player"><strong>${escapeHtml(name)}</strong>${commentButton(name, entry.month)}</div>`).join('')}${a.value?`<p>${escapeHtml(a.value)} · ${a.games} 场</p>`:''}</article>`).join('')||'<p class="empty">本周期暂无符合参赛门槛的获奖者。</p>'}</div></details>`;
+    const awards = entry.awards.map(a => {
+      const players = [...awardWinners(entry.month, a)].map(([name, originals]) => {
+        const previous = originals.size ? `<small>归档原名 ${escapeHtml([...originals].join('、'))}</small>` : '';
+        return `<div class="archived-player"><strong>${escapeHtml(name)}</strong>${previous}${commentButton(name, entry.month)}</div>`;
+      }).join('');
+      return `<article class="honor-item gold-winner"><p class="eyebrow">${escapeHtml(a.title)}</p>${players}${a.value ? `<p>${escapeHtml(a.value)} · ${a.games} 场</p>` : ''}</article>`;
+    }).join('');
+    return `<details class="archive-month"><summary>${escapeHtml(entry.month)} · 月度荣誉</summary><div class="honor-grid">${awards || '<p class="empty">本周期暂无符合参赛门槛的获奖者。</p>'}</div></details>`;
   }).join('')||'<p class="empty">评奖周期结束后，这里记录每月获奖者。</p>';
   // 球场快讯（出场里程碑 / 单场纪录 / 胜率）：常规赛与锦标赛逐场记录合并统计
   const recordPool=[...historicGames];

@@ -1,0 +1,41 @@
+#mergeCard { overflow-wrap: anywhere; }
+#mergeFields { padding: 0; margin: 0; min-width: 0; border: 0; }
+.merge-grid { display: grid; grid-template-columns: minmax(0, .95fr) minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 12px; align-items: start; }
+.merge-grid label { display: grid; gap: 6px; color: var(--muted); font-size: 12px; line-height: 18px; min-width: 0; }
+#mergeCard .merge-grid :is(input, select) { margin: 0; width: 100%; min-width: 0; height: 44px; border: 1px solid var(--line); border-radius: 7px; padding: 0 11px; font-size: 14px; color: var(--ink); background: white; }
+#mergeCard .merge-grid :is(input, select):focus { outline: 2px solid var(--green); outline-offset: 1px; }
+#mergePreview, .merge-direction { margin: 24px 0 0; }
+.merge-direction { color: var(--green); line-height: 44px; font-size: 22px; }
+#mergeSources > div { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin-top: 9px; }
+#mergeSources button { min-height: 44px; }
+#mergeCard .ghost { color: var(--green); font-weight: 600; }
+#mergeScopeHint { margin: 6px 0; }
+#mergeRememberLabel { display: flex; flex-direction: row; align-items: center; gap: 8px; font-size: 13px; line-height: 1.6; cursor: pointer; }
+#mergeRemember { width: 17px; height: 17px; margin: 0; flex-shrink: 0; accent-color: var(--green); }
+#mergeResult { margin-top: 16px; padding: 16px; border-radius: 8px; background: #f3f6f0; border: 1px solid #dce5d6; }
+#mergeResult.has-conflicts { background: #fff8f0; border-color: #efd7bd; }
+#mergeReport { font-size: 13px; line-height: 1.7; }
+#mergeReport h3 { margin: 0; font-size: 16px; }
+#mergeReport p { margin: 6px 0; }
+#mergeReport summary { cursor: pointer; font-weight: 600; }
+#mergeReport details { margin: 8px 0; }
+#mergeReport ul { margin: 4px 0; padding-left: 20px; max-height: 230px; overflow-y: auto; }
+#mergeReport .merge-warning, #mergeStatus.is-error { color: #9c361c; }
+.merge-counts { display: flex; gap: 10px 20px; flex-wrap: wrap; margin: 10px 0; }
+.merge-counts span { font-size: 12px; color: #575e55; }
+.merge-counts b { font-size: 19px; margin-right: 5px; color: #2d493a; font-variant-numeric: tabular-nums; }
+#mergeConfirm { margin: 10px 12px 0 0; }
+#mergeCancel { margin-top: 10px; }
+#mergeStatus { color: var(--green); margin-bottom: 0; }
+#mergeStatus:empty { display: none; }
+@media (max-width: 820px) {
+  .merge-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .merge-grid > label:first-child, #mergePreview { grid-column: 1 / -1; margin: 0; }
+  .merge-direction { display: none; }
+}
+@media (max-width: 520px) {
+  .merge-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  #mergeCard .merge-grid :is(input, select) { font-size: 16px; }
+  #mergeResult { padding: 12px; }
+  #mergeConfirm { width: 100%; margin-right: 0; }
+}

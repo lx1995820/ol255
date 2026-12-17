@@ -98,9 +98,9 @@ export function initializeAliasesAdmin(api, escapeHtml) {
 
   $('#aliasSearch').oninput = render;
   $('#aliasReload').onclick = () => load().catch(error => setStatus(error.message || '加载失败。', true));
-  load().catch(error => {
+  // 登录成功后再读取。全历史合并完成时也用同一入口刷新，保留搜索条件。
+  return () => load().catch(error => {
     setStatus(error.message || 'ID映射加载失败。', true);
-    const fold = root.querySelector('.avatar-fold');
-    if (fold) fold.open = true;
+    throw error;
   });
 }

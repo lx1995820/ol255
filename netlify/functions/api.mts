@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import { and, desc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { getDb } from '../../db/index.js';
 import { games, seasons, tournaments, nickAliases, avatars, appSettings } from '../../db/schema.js';
+import { aliasNorm, mergeNames, MergeError } from '../../lib/merge-names.js';
 
 import { aggregate, chinaDate, setSeasonResetDay } from '../../lib/statistics.js';
 import { getStore } from '@netlify/blobs';
@@ -65,7 +66,6 @@ const RECOGNIZE_DEADLINE = 25000; // 识别总预算（同步函数上限 26s，
 // 昵称映射表：游戏ID → 联盟昵称（nick_aliases 表，全部为管理员确认过的认领关系）
 // 匹配时忽略大小写与装饰字符（丿丶丨等），识别与导入两条路径都会自动套用
 // 唯一性口径：**按归一化后的游戏ID**判重（JImm / Jimm / Jlmm 算同一个ID），一个ID只允许指向一个玩家
-const aliasNorm = (v: string) => v.normalize('NFKC').toLowerCase().replace(/[\s丿丶丨㇏亻彳·\-_]+/g, '');
 type AliasRow = { id: number; alias: string; nickname: string };
 const loadAliasRows = async (db: any): Promise<AliasRow[]> => {
   try { return await db.select().from(nickAliases).orderBy(nickAliases.id); }
@@ -405,7 +405,7 @@ export default async (request: Request) => {
   const publicRead = (path === '/api/public' && request.method === 'GET') || imageRead || tournamentImageRead;
   const tournamentCollection = path === '/api/admin/tournaments';
   const tournamentMatch = path.match(/^\/api\/admin\/tournaments\/(\d+)$/);
-  const extra = ['/api/admin/upload', '/api/admin/recognize', '/api/admin/import', '/api/admin/seasons', '/api/admin/rename', '/api/admin/round-image', '/api/admin/tournament-image', '/api/admin/settings', '/api/admin/avatar-match', '/api/admin/accounts'].includes(path);
+  const extra = ['/api/admin/upload', '/api/admin/recognize', '/api/admin/import', '/api/admin/seasons', '/api/admin/rename', '/api/admin/round-image', '/api/admin/tournament-image', '/api/admin/settings', '/api/admin/avatar-match', '/api/admin/accounts', '/api/admin/merge-names'].includes(path);
   const avatarRoute = path === '/api/admin/avatars' || path === '/api/admin/avatar-label';
   const aliasRoute = path === '/api/admin/aliases';
   const collection = path === '/api/admin/games';
@@ -725,7 +725,7 @@ export default async (request: Request) => {
       let body: any;
       try { body = JSON.parse(raw); } catch { return json({ error: '提交格式不正确' }, 400); }
       if (!body || typeof body !== 'object' || Array.isArray(body)) return json({ error: '提交格式不正确' }, 400);
-      const fields = path.endsWith('/recognize') ? ['image', 'resolve', 'tournament'] : path.endsWith('/upload') ? ['image'] : path.endsWith('/accounts') ? ['email', 'password', 'remove', 'confirm'] : path.endsWith('/settings') ? ['key', 'value', 'confirm'] : path.endsWith('/seasons') ? ['name', 'confirm'] : path.endsWith('/rename') ? ['date', 'from', 'to', 'confirm', 'scope', 'tournamentId'] : path.endsWith('/round-image') ? ['date', 'roundNumber', 'image', 'thumb', 'remove'] : path.endsWith('/tournament-image') ? ['tournamentId', 'index', 'image', 'thumb', 'remove'] : path.endsWith('/avatar-match') ? ['confirm'] : ['rows', 'confirm', 'cards'];
+      const fields = path.endsWith('/recognize') ? ['image', 'resolve', 'tournament'] : path.endsWith('/upload') ? ['image'] : path.endsWith('/accounts') ? ['email', 'password', 'remove', 'confirm'] : path.endsWith('/settings') ? ['key', 'value', 'confirm'] : path.endsWith('/seasons') ? ['name', 'confirm'] : path.endsWith('/rename') ? ['date', 'from', 'to', 'confirm', 'scope', 'tournamentId'] : path.endsWith('/merge-names') ? ['names', 'to', 'scope', 'remember', 'confirm', 'previewKey'] : path.endsWith('/round-image') ? ['date', 'roundNumber', 'image', 'thumb', 'remove'] : path.endsWith('/tournament-image') ? ['tournamentId', 'index', 'image', 'thumb', 'remove'] : path.endsWith('/avatar-match') ? ['confirm'] : ['rows', 'confirm', 'cards'];
       if (Object.keys(body).some(key => !fields.includes(key))) return json({ error: '提交包含不支持的字段' }, 400);
       // 手动触发卡面指纹匹配：先把待标注里与图库足够相似的自动确认入库，再重算全部已存指纹（与每小时定时任务同一逻辑）
       if (path.endsWith('/avatar-match')) {
@@ -791,6 +791,18 @@ export default async (request: Request) => {
         await uploads().set(imgKey, body.image);
         await uploads().set(thumbKey, body.thumb);
         return json({ ok: true, date, roundNumber: round });
+      }
+      if (path.endsWith('/merge-names')) {
+        try {
+          return json(await mergeNames(db, body));
+        } catch (error) {
+          if (error instanceof MergeError) return json({ error: error.message }, error.status);
+          const e = error as { code?: string; cause?: { code?: string } };
+          if (['23505', '40001', '40P01'].includes(e.cause?.code ?? e.code ?? '')) {
+            return json({ error: '相关记录有冲突或已被更新，本次合并已取消，请重新预览。' }, 409);
+          }
+          throw error;
+        }
       }
       // 一键修改ID：scope=games 按日期改比赛记录；scope=tournament 改某届锦标赛的 records+podium+mvp
       // 均为「预览 → 确认」两段式（confirm 不为 true 时只预览）；写库前校验目标 ID 唯一性，冲突即阻止

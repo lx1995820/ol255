@@ -1,4 +1,5 @@
 import { aggregate, statKeys, statLabels } from './lib/statistics.js';
+import { awardWinners } from './lib/award-names.js';
 
 const categories = ['MVP', '冠军', '亚军', '季军', '殿军', '单项王'];
 // 单项王按来源分别计分，展示次数和同分比较时合并。
@@ -24,12 +25,6 @@ function rankReason(player, prev, next) {
   }
   if (!prev) return '荣誉总分全榜最高。';
   return `比第 ${prev.rank} 名「${prev.nickname}」少 ${prev.score - player.score} 分。`;
-}
-
-// 只合并已确认的这期盖帽王，保留原名，不改写锦标赛名单或账号映射。
-function monthlyWinner(month, title, name) {
-  if (month === '2026-09' && title === '盖帽王' && name === '王建国（国一班巴）') return '王建国';
-  return name;
 }
 
 // 只用已结束的锦标赛生成球员数据。各项单位不同，用全体选手每场均值选出个人亮点。
@@ -184,15 +179,10 @@ export function rankHonors(tournaments = [], archives = []) {
     const event = { id: `month-${entry.month}`, date: entry.month, name: '月度单项王' };
     for (const item of entry.awards || []) {
       if (!statAwards.includes(item.title) || Number(item.value) === 0) continue;
-      const winners = new Map();
-      for (const original of item.names) {
-        const name = monthlyWinner(entry.month, item.title, original);
-        if (!winners.has(name) || name !== original) winners.set(name, original);
-      }
-      for (const [name, original] of winners) {
+      for (const [name, originals] of awardWinners(entry.month, item)) {
         award(name, monthlyStat, event, item.title, {
           note: item.value ? `场均 ${item.value} · ${item.games} 场` : '',
-          archivedName: original === name ? '' : original,
+          archivedName: [...originals].join('、'),
         });
       }
     }
