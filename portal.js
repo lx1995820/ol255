@@ -1329,7 +1329,7 @@ function applyScope() {
   aiData=aiRatings(allPlayers, leaderMinimum());
   const range = initial ? '首个新赛季前的比赛' : season
     ? `${season.startsOn} 起${end ? `，至 ${end} 前` : ''}` : '全部历史比赛';
-  select('#scopeNote').textContent = `日常榜单和比赛记录统计范围：${range}。`;
+  select('#scopeNote').textContent = `场均榜、单场纪录、关系档案和比赛记录统计范围：${range}。月度预测按当前评奖周期统计。`;
 }
 function renderExtras() {
   // 单场封神榜口径：常规赛 + 锦标赛逐场记录合并（锦标赛按同一赛季窗口过滤），同一人取各项最高值

@@ -31,57 +31,209 @@
 [data-theme="comic"] .court-tabs [aria-selected="true"] { background: var(--red); box-shadow: 3px 3px var(--ink); }
 .public :is(.scope-control, [role="tabpanel"]) { scroll-margin-top: 82px; }
 .public [role="tabpanel"] :is(section, details, button, select, input) { scroll-margin-top: 84px; }
-.history-rank { --honor-accent: #315840; --honor-tint: #f1f6ee; }
-[data-theme="neon"] .history-rank { --honor-accent: var(--cyan); --honor-tint: #192531; }
-[data-theme="comic"] .history-rank { --honor-accent: var(--orange); --honor-tint: var(--soft); }
-.history-weights, .history-who, .history-rank .pager { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
-.history-weights { padding-bottom: 8px; }
-.history-weights span, .history-who small { font-size: 11px; font-weight: 700; background: var(--honor-tint); color: var(--honor-accent); padding: 3px 7px; border: 1px solid var(--line); border-radius: 4px; }
-.history-entry { border-top: 1px solid var(--line); }
+.history-rank {
+  --honor-accent: #245940;
+  --honor-tint: #e9f3eb;
+  --banner: #142e26;
+  --beam: #47644e;
+  --shine: #ffe2a1;
+  --medal: #a56708;
+  --silver: #586a80;
+  --bronze: #a94b20;
+}
+[data-theme="neon"] .history-rank {
+  --honor-accent: var(--cyan);
+  --honor-tint: #123337;
+  --banner: #111324;
+  --beam: #105564;
+  --shine: var(--cyan);
+  --medal: #ffd479;
+  --silver: #c1d9ff;
+  --bronze: #ff996a;
+}
+[data-theme="comic"] .history-rank {
+  --honor-accent: var(--orange);
+  --honor-tint: var(--soft);
+  --banner: #1b151b;
+  --beam: #b70d1e;
+  --shine: #ffe391;
+}
+
+/* 球场线和奖杯只作装饰，标题与统计数字保持为文字。 */
+.history-banner {
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+  padding: 20px 28px;
+  background: linear-gradient(113deg, var(--banner) 30%, var(--beam) 96%);
+  border-radius: 9px;
+  color: white;
+}
+.history-banner::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 40%;
+  background: repeating-linear-gradient(123deg, transparent 0 14px, #ffffff10 14px 16px);
+  mask-image: linear-gradient(90deg, transparent, black);
+}
+.history-kicker {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 700 11px/1.5 var(--number-font);
+  letter-spacing: .2em;
+  color: var(--shine);
+}
+.history-kicker::before {
+  content: "";
+  width: 19px;
+  height: 10px;
+  background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px);
+  transform: skewX(-22deg);
+}
+.history-banner #historyTitle {
+  margin: 5px 0;
+  font-size: clamp(24px, 3vw, 32px);
+  font-weight: 900;
+  letter-spacing: .05em;
+  line-height: 1.35;
+  color: white;
+}
+.history-banner [data-history-info] { margin: 0; font-size: 13px; color: #f2f4f5; }
+.history-trophy {
+  position: absolute;
+  z-index: -1;
+  height: 100%;
+  width: auto;
+  top: 0;
+  right: 3%;
+  color: var(--shine);
+}
+[data-theme="neon"] .history-banner { box-shadow: inset 0 -3px var(--cyan); }
+[data-theme="neon"] .history-trophy { filter: drop-shadow(0 0 8px #38f4ee4d); }
+[data-theme="comic"] .history-banner { border: var(--ink-edge); border-radius: 0; box-shadow: var(--print-shadow); }
+[data-theme="comic"] .history-banner::before { background: radial-gradient(#fff4 1px, transparent 1px) 0 0/5px 5px; }
+[data-theme="comic"] .history-banner #historyTitle { font-style: italic; text-shadow: 3px 2px var(--red); }
+.history-tools, .history-who, .history-weights, .history-rank .pager {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.history-tools { margin-top: 18px; justify-content: space-between; }
+.history-tools .filter { width: 238px; max-width: 100%; }
+.history-range, .history-rank .ranking-rules { font-size: 12px; color: var(--muted); }
+.history-rank .ranking-rules { margin: 6px 0 12px; }
+.history-weights span, .history-who small {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--honor-accent);
+  background: var(--honor-tint);
+  padding: 2px 7px;
+  border-radius: 4px;
+}
+
+/* 名次使用真实全榜排名，筛选或分页不改变奖牌色。 */
+.history-list { border-bottom: 1px solid var(--line); }
+.history-entry { --stripe: var(--line); --place: var(--muted); border-top: 1px solid var(--line); }
+.history-entry[data-rank="1"] { --stripe: #f0b949; --place: var(--medal); }
+.history-entry[data-rank="2"] { --stripe: #9cafca; --place: var(--silver); }
+.history-entry[data-rank="3"] { --stripe: #d78050; --place: var(--bronze); }
 .history-entry summary {
   display: grid;
   align-items: center;
-  grid-template-columns: 80px minmax(120px,1fr) minmax(320px,2fr) 80px 52px;
-  gap: 10px;
-  padding: 14px 8px;
+  grid-template-columns: 56px minmax(0, 1fr) minmax(310px, 36%) 74px 52px;
+  grid-template-areas: "rank who counts score more" "rank report counts score more";
+  gap: 5px 14px;
+  padding: 17px 12px 17px 6px;
   list-style: none;
   cursor: pointer;
+  border-left: 4px solid transparent;
+  overflow-wrap: anywhere;
 }
 .history-entry summary::-webkit-details-marker { display: none; }
-.history-entry[open] summary, .history-entry summary:hover { background: var(--honor-tint); }
-.history-position { font-size: 13px; color: var(--muted); }
-.history-entry:is([data-rank="1"],[data-rank="2"],[data-rank="3"]) .history-position { color: var(--honor-accent); }
-.history-entry[data-rank="1"] summary { border-left: 4px solid var(--orange); background: var(--honor-tint); }
-.history-who { overflow-wrap: anywhere; font-size: 15px; }
-.history-counts { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); text-align: center; font-size: 11px; color: var(--muted); }
-.history-counts b { display: block; color: var(--ink); font: 700 18px/1.4 var(--number-font); }
-.history-score { text-align: right; font-size: 12px; color: var(--honor-accent); }
-.history-score b { font: 700 21px var(--number-font); }
-.history-expand { text-align: right; font-size: 12px; }
-.history-expand::after { content: ' ＋'; }
+.history-entry:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) summary {
+  border-left-color: var(--stripe);
+  background-image: linear-gradient(105deg, color-mix(in srgb, var(--stripe) 16%, transparent), transparent 62%);
+}
+.history-entry[open] summary, .history-entry summary:hover { background-color: var(--honor-tint); }
+.history-entry summary:focus-visible { outline: 2px solid var(--honor-accent); outline-offset: -2px; }
+.history-position { grid-area: rank; text-align: center; color: var(--place); }
+.history-position b { display: block; font: italic 800 26px/1.15 var(--number-font); letter-spacing: -.05em; }
+.history-position small { display: block; font-size: 11px; }
+.history-entry:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) .history-position b {
+  font-size: 33px;
+  text-shadow: 2px 2px color-mix(in srgb, var(--stripe) 28%, transparent);
+}
+.history-who { grid-area: who; gap: 4px 9px; }
+.history-who strong { font-weight: 800; font-size: 17px; }
+.history-comment { grid-area: report; line-height: 1.65; font-size: 13px; color: var(--ink); }
+.history-counts {
+  grid-area: counts;
+  display: grid;
+  align-items: center;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) minmax(53px, 1.15fr);
+  text-align: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+.history-counts b { display: block; font: 700 18px/1.5 var(--number-font); color: var(--ink); }
+.history-counts .history-best, .history-counts .history-best b { color: var(--honor-accent); font-weight: 800; }
+.history-score { grid-area: score; border-left: 1px solid var(--line); text-align: right; font-size: 11px; color: var(--muted); }
+.history-score b { display: block; font: 800 21px/1.3 var(--number-font); color: var(--honor-accent); }
+.history-expand { grid-area: more; text-align: right; font-size: 12px; }
+.history-expand::after { content: ' ＋'; color: var(--honor-accent); font-weight: bold; }
 .history-entry[open] .history-expand::after { content: ' －'; }
 .history-breakdown { padding: 16px 12px; overflow-wrap: anywhere; font-size: 13px; }
 .history-breakdown p { margin: 6px 0 12px; color: var(--muted); }
+.history-breakdown .history-statline { color: var(--ink); font-variant-numeric: tabular-nums; }
 .history-breakdown ul { list-style: none; margin: 0; padding: 0; }
 .history-breakdown li { display: grid; grid-template-columns: 90px 1fr auto; gap: 8px; padding: 8px 0; border-top: 1px dashed var(--line); }
 .history-breakdown li b { color: var(--honor-accent); }
-.history-rank .pager { justify-content: center; }
+.history-rank .pager { justify-content: center; margin-top: 8px; }
 .history-rank .pager:empty { display: none; }
-.history-rank .pager-btn { min-height: 38px; }
-@media (max-width: 860px) {
-  .history-entry summary { grid-template-columns: auto 1fr auto auto; padding: 12px 6px; gap: 8px; }
-  .history-counts { grid-row: 2; grid-column: 1 / -1; }
+.history-rank .pager :is(.pager-btn, select) { min-height: 38px; font-size: 13px; }
+.history-rank .pager select { width: auto; min-width: 0; padding: 6px 8px; color: var(--ink); border: 1px solid var(--line); background-color: var(--bg); }
+@media (max-width: 920px) {
+  .history-entry summary {
+    grid-template-columns: 48px minmax(0, 1fr) 62px 48px;
+    grid-template-areas: "rank who score more" "rank report report report" "rank counts counts counts";
+    gap: 7px 12px;
+    padding: 15px 10px 12px 4px;
+  }
+  .history-counts { border-top: 1px dashed var(--line); padding-top: 8px; }
+  .history-score { border-left: none; }
   .history-breakdown li { grid-template-columns: 76px 1fr; }
   .history-breakdown li span:last-child:not(:empty) { grid-column: 2; color: var(--muted); font-size: 12px; }
   .history-breakdown li span:empty { display: none; }
-  .history-who { gap: 4px; }
+}
+@media (max-width: 600px) {
+  .history-banner { padding: 17px 13px; }
+  .history-kicker { font-size: 9px; letter-spacing: .12em; gap: 6px; }
+  .history-banner [data-history-info] { font-size: 11px; }
+  .history-trophy { height: min(86%, 22vw); right: -8%; top: 0; }
+  .history-tools { gap: 6px; margin-top: 15px; }
+  .history-tools .filter { width: 100%; }
+  .history-rank .ranking-rules { margin-top: 0; }
+  .history-entry summary {
+    grid-template-columns: 32px minmax(0, 1fr) 52px 18px;
+    grid-template-areas: "rank who score more" "report report report report" "counts counts counts counts";
+    gap: 8px;
+    padding: 13px 8px;
+  }
+  .history-entry .history-position b, .history-entry:is([data-rank="1"], [data-rank="2"], [data-rank="3"]) .history-position b { font-size: 23px; }
+  .history-who strong { font-size: 16px; }
+  .history-who small { font-size: 10px; padding: 2px 5px; }
+  .history-score b { font-size: 18px; }
+  .history-expand span { display: none; }
+  .history-expand::after { font-size: 16px; white-space: nowrap; }
+  .history-comment { font-size: 12px; line-height: 1.7; }
+  .history-breakdown { padding-inline: 4px; }
+  .history-rank .pager { gap: 4px; padding-inline: 0; }
+  .history-rank .pager :is(.pager-btn, select) { padding-inline: 6px; font-size: 12px; }
 }
 @media (max-width: 540px) {
   .court-tabs button { flex-direction: column; gap: 3px; font-size: 12px; padding: 7px 0; }
   .public .scope-control select { min-width: 0; max-width: 100%; }
-  .history-rank .filter { width: 100%; }
-  .history-entry summary { grid-template-columns: minmax(0,1fr) auto auto; }
-  .history-position { grid-column: 1 / -1; font-size: 12px; }
-  .history-counts { grid-row: 3; grid-template-columns: repeat(5, minmax(0,1fr)) 50px; }
-  .history-breakdown { padding-inline: 4px; }
 }
