@@ -310,6 +310,18 @@ select:focus-visible {
   gap: 12px;
 }
 
+.lookup-heading { flex-wrap: wrap; }
+.lookup-identity {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.lookup-identity h3 { margin: 0; }
+.lookup-identity .rating-trigger { max-width: 100%; }
+
 .team-candidates li {
   padding: 10px 0;
   border-top: 1px solid var(--line);
@@ -678,7 +690,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .leader-row-public .leader-value { font-size: 22px; }
   .leader-row-public .comment-trigger { grid-column: 2 / -1; }
   .player-tags { display: flex; margin: 6px 0; }
-  .lookup-heading { flex-wrap: wrap; }
   .lookup-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 8px; }
   .lookup-kpis strong { font-size: 20px; }
   .login { margin: 24px 16px; padding: 28px 24px; }

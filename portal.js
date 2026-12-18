@@ -1079,7 +1079,7 @@ function playerTournamentHistory(nickname) {
     const podium = Array.isArray(t.podium) ? t.podium : [];
     const placement = podium.findIndex(team => Array.isArray(team) && team.includes(nickname));
     const recs = (Array.isArray(t.records) ? t.records : []).filter(r => r.nickname === nickname);
-    if (placement < 0 && !recs.length) continue; // 既不在领奖台也没打过该届比赛 → 无关
+    if (placement < 0 && !recs.length && t.mvp !== nickname) continue;
     const games = recs.length;
     const wins = recs.filter(r => r.result === 'W').length;
     const avg = key => games ? recs.reduce((sum, r) => sum + (Number(r[key]) || 0), 0) / games : 0;
@@ -1093,7 +1093,10 @@ function badgeStrip(nickname) {
   if (!hist.length) return '';
   const counts = new Map();
   let mvps = 0;
-  hist.forEach(h => { if (h.placement === null) return; counts.set(h.placement, (counts.get(h.placement) || 0) + 1); if (h.isMvp) mvps++; });
+  for (const h of hist) {
+    if (h.placement !== null) counts.set(h.placement, (counts.get(h.placement) || 0) + 1);
+    if (h.isMvp) mvps++;
+  }
   const parts = [...counts.entries()].sort((a, b) => a[0] - b[0]).map(([p, n]) => `${PLACE_MEDALS[p] ?? '🏅'}×${n}`);
   if (mvps) parts.push(`⭐MVP×${mvps}`);
   return parts.length ? `<span class="badge-strip" title="锦标赛徽章">${parts.join(' ')}</span>` : '';
@@ -1122,6 +1125,11 @@ function bindFlip(box) {
   box.querySelectorAll('[data-flip]').forEach(btn => { btn.onclick = () => inner.classList.toggle('flipped'); });
 }
 
+// 搜索卡与场均榜使用同一份累计评分，独立于当前赛季和月度评选。
+function lookupIdentity(nickname) {
+  return `<div class="lookup-identity"><h3>${escapeHtml(nickname)}</h3>${commentButton(nickname)}</div>`;
+}
+
 function lookup(query) {
   const box = select('#playerResult');
   const wanted = query.trim();
@@ -1129,12 +1137,16 @@ function lookup(query) {
   if (!wanted) { box.hidden = true; return; }
   box.hidden = false;
   if (!player) {
-    // 常规赛无数据但锦标赛有记录的选手（如老胡/小铭/阿sir）：给一张以荣誉簿为主的卡
-    if (playerTournamentHistory(query.trim()).length) {
-      box.innerHTML = `<div class="flip-card"><div class="flip-inner"><div class="flip-face flip-front"><div class="lookup-card"><div class="lookup-heading"><h3>${escapeHtml(query.trim())}</h3>${badgeStrip(query.trim())}</div>
-        <p class="field-help">常规赛暂无数据，锦标赛已有记录。</p><button type="button" class="flip-btn flip-cta" data-flip>翻到锦标赛荣誉簿 →</button></div></div>
-        <div class="flip-face flip-back"><div class="lookup-card tournament-back">${tournamentBackHTML(query.trim())}</div></div></div></div>`;
+    if (playerTournamentHistory(wanted).length) {
+      box.innerHTML = `<div class="flip-card"><div class="flip-inner"><div class="flip-face flip-front"><div class="lookup-card"><div class="lookup-heading">${lookupIdentity(wanted)}${badgeStrip(wanted)}</div>
+        <p class="field-help">当前统计范围内暂无常规赛记录，锦标赛已有记录。</p><button type="button" class="flip-btn flip-cta" data-flip>翻到锦标赛荣誉簿 →</button></div></div>
+        <div class="flip-face flip-back"><div class="lookup-card tournament-back">${tournamentBackHTML(wanted)}</div></div></div></div>`;
       bindFlip(box);
+      return;
+    }
+    if (historicGames.some(game => game.nickname === wanted)) {
+      box.innerHTML = `<div class="lookup-card"><div class="lookup-heading">${lookupIdentity(wanted)}</div>
+        <p class="field-help">当前赛季暂无记录，切换到「历史总榜」可查看过往数据。</p></div>`;
       return;
     }
     box.innerHTML = '<div class="lookup-card">暂无此选手的记录，请输入完整绰号。</div>';
@@ -1159,7 +1171,7 @@ function lookup(query) {
     const where = best && (best[key] || 0) > 0 ? (best.tournament ? `${best.tournament} 第${best.roundNumber}场` : roundLabel(best)) : '暂无记录';
     return `<span title="${escapeHtml(where)}">${labels[key]} ${best ? best[key] : 0}</span>`;
   }).join(' / ');
-  box.innerHTML = `<div class="flip-card"><div class="flip-inner"><div class="flip-face flip-front"><div class="lookup-card" data-player="${escapeHtml(player.nickname)}"><div class="lookup-heading"><h3>${escapeHtml(player.nickname)}</h3>${tagMarkup(player.nickname)}${badgeStrip(player.nickname)}${commentButton(player.nickname)}<button type="button" class="flip-btn flip-cta" data-flip>锦标赛荣誉簿 →</button></div>
+  box.innerHTML = `<div class="flip-card"><div class="flip-inner"><div class="flip-face flip-front"><div class="lookup-card" data-player="${escapeHtml(player.nickname)}"><div class="lookup-heading">${lookupIdentity(player.nickname)}${tagMarkup(player.nickname)}${badgeStrip(player.nickname)}<button type="button" class="flip-btn flip-cta" data-flip>锦标赛荣誉簿 →</button></div>
     <p class="field-help">${player.games >= leaderMinimum() ? `${player.games} 场 · 已达到参赛门槛；月度评选另按全站当前周期总场数的 30% 设门槛。` : `${player.games} 场 · 距离排名资格还差 ${leaderMinimum() - player.games} 场；单场纪录仍可上榜。`} 无需登录即可评分。</p>
     <div class="ai-panel"><div class="ai-total"><span>AI 评分</span><strong>${aiScore.toFixed(1)}</strong></div><div class="ai-dims">
     ${aiDimKeys.map(key => `<div><strong>${(aiDims[key] || 0).toFixed(1)}</strong><span>${dimLabels[key]} · ${key === 'winRate' ? rate(player).toFixed(1) + '%' : player[key].toFixed(1)}</span></div>`).join('')}
