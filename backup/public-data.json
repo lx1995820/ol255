@@ -116,7 +116,7 @@
       "id": 1791527916318,
       "date": "2026-12-16",
       "roundNumber": 5,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 12,
       "reb": 1,
       "ast": 4,
@@ -256,7 +256,7 @@
       "id": 1791527916308,
       "date": "2026-12-16",
       "roundNumber": 4,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 16,
       "reb": 1,
       "ast": 3,
@@ -396,7 +396,7 @@
       "id": 1791527916298,
       "date": "2026-12-16",
       "roundNumber": 3,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 2,
       "reb": 0,
       "ast": 1,
@@ -830,7 +830,7 @@
       "id": 1791527916267,
       "date": "2026-12-15",
       "roundNumber": 2,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 10,
       "reb": 0,
       "ast": 1,
@@ -1516,7 +1516,7 @@
       "id": 1791527916238,
       "date": "2026-12-12",
       "roundNumber": 13,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 13,
       "reb": 0,
       "ast": 7,
@@ -5338,7 +5338,7 @@
       "id": 1791527915902,
       "date": "2026-12-06",
       "roundNumber": 5,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 14,
       "reb": 0,
       "ast": 2,
@@ -5520,7 +5520,7 @@
       "id": 1791527915889,
       "date": "2026-12-06",
       "roundNumber": 4,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 6,
       "reb": 3,
       "ast": 1,
@@ -5646,7 +5646,7 @@
       "id": 1791527915880,
       "date": "2026-12-06",
       "roundNumber": 3,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 12,
       "reb": 0,
       "ast": 4,
@@ -5758,7 +5758,7 @@
       "id": 1791527915872,
       "date": "2026-12-06",
       "roundNumber": 2,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 4,
       "reb": 0,
       "ast": 1,
@@ -5898,7 +5898,7 @@
       "id": 1791527915862,
       "date": "2026-12-06",
       "roundNumber": 1,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 8,
       "reb": 2,
       "ast": 2,
@@ -30706,7 +30706,7 @@
       "id": 1791527914426,
       "date": "2026-10-17",
       "roundNumber": 3,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 9,
       "reb": 0,
       "ast": 1,
@@ -30762,7 +30762,7 @@
       "id": 1791527914442,
       "date": "2026-10-17",
       "roundNumber": 2,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 6,
       "reb": 2,
       "ast": 2,
@@ -30902,7 +30902,7 @@
       "id": 1791527914452,
       "date": "2026-10-17",
       "roundNumber": 1,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 5,
       "reb": 0,
       "ast": 0,
@@ -34920,7 +34920,7 @@
       "id": 1791527914725,
       "date": "2026-10-13",
       "roundNumber": 5,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 10,
       "reb": 0,
       "ast": 0,
@@ -35060,7 +35060,7 @@
       "id": 1791527914735,
       "date": "2026-10-13",
       "roundNumber": 4,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 7,
       "reb": 2,
       "ast": 1,
@@ -35144,7 +35144,7 @@
       "id": 1791527914749,
       "date": "2026-10-13",
       "roundNumber": 3,
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "pts": 9,
       "reb": 0,
       "ast": 1,
@@ -39381,7 +39381,7 @@
       }
     },
     {
-      "nickname": "池瞑",
+      "nickname": "池暝",
       "games": 16,
       "wins": 10,
       "pts": 8.9375,
@@ -41378,6 +41378,49 @@
   ],
   "tournaments": [
     {
+      "id": 28,
+      "name": "第一届君安能做到吗杯",
+      "date": "2026-12-17",
+      "status": "completed",
+      "podium": [
+        [
+          "k",
+          "胡金秋",
+          "小飞猪",
+          "王建国",
+          "大黑"
+        ],
+        [
+          "君安",
+          "轩少",
+          "仙人掌",
+          "阿sir",
+          "牛子"
+        ],
+        [
+          "泉英俊",
+          "战火",
+          "电网",
+          "梅西",
+          "收徒"
+        ],
+        [
+          "小凯",
+          "老戴",
+          "淡然",
+          "山王",
+          "星空"
+        ]
+      ],
+      "mvp": "",
+      "records": [],
+      "bracket": {
+        "rounds": []
+      },
+      "revision": 1,
+      "createdAt": "2026-12-18T01:57:40.334Z"
+    },
+    {
       "id": 27,
       "name": "第三届行长杯",
       "date": "2026-12-16",
@@ -42550,7 +42593,7 @@
         ],
         [
           "东东",
-          "池瞑",
+          "池暝",
           "安义蛇总",
           "鸭子",
           "大黑"
@@ -42632,7 +42675,7 @@
           "stl": 1,
           "card": null,
           "result": "L",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 1
         },
         {
@@ -43222,7 +43265,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 5,
+      "revision": 6,
       "createdAt": "2026-12-15T03:26:01.002Z"
     },
     {
@@ -43234,7 +43277,7 @@
         [
           "小凯",
           "轩少",
-          "池瞑",
+          "池暝",
           "淡然",
           "牛子"
         ],
@@ -43281,7 +43324,7 @@
           "stl": 2,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 1
         },
         {
@@ -43391,7 +43434,7 @@
           "stl": 0,
           "card": null,
           "result": "L",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 2
         },
         {
@@ -43501,7 +43544,7 @@
           "stl": 0,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 3
         },
         {
@@ -43611,7 +43654,7 @@
           "stl": 0,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 4
         },
         {
@@ -43721,7 +43764,7 @@
           "stl": 1,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 5
         },
         {
@@ -43831,7 +43874,7 @@
           "stl": 1,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 6
         },
         {
@@ -43941,7 +43984,7 @@
           "stl": 0,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 7
         },
         {
@@ -44036,7 +44079,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 5,
+      "revision": 6,
       "createdAt": "2026-12-14T03:14:47.216Z"
     },
     {
@@ -44054,7 +44097,7 @@
         ],
         [
           "君安",
-          "池瞑",
+          "池暝",
           "胡金秋",
           "阿sir",
           "淡然"
@@ -44359,7 +44402,7 @@
           "stl": 4,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 3
         },
         {
@@ -44469,7 +44512,7 @@
           "stl": 2,
           "card": null,
           "result": "L",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 4
         },
         {
@@ -44799,7 +44842,7 @@
           "stl": 3,
           "card": null,
           "result": "L",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 7
         },
         {
@@ -44909,7 +44952,7 @@
           "stl": 1,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 8
         },
         {
@@ -45019,7 +45062,7 @@
           "stl": 4,
           "card": null,
           "result": "L",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 9
         },
         {
@@ -45085,7 +45128,7 @@
           "stl": 2,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 10
         },
         {
@@ -45195,7 +45238,7 @@
           "stl": 2,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 11
         },
         {
@@ -45305,7 +45348,7 @@
           "stl": 2,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 12
         },
         {
@@ -45415,7 +45458,7 @@
           "stl": 1,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 13
         },
         {
@@ -45510,7 +45553,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 6,
+      "revision": 7,
       "createdAt": "2026-12-14T06:17:49.517Z"
     },
     {
@@ -46447,7 +46490,7 @@
           "小凯",
           "东东",
           "君安",
-          "池瞑",
+          "池暝",
           "阿sir"
         ],
         [
@@ -46588,7 +46631,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 2,
+      "revision": 3,
       "createdAt": "2026-12-08T02:37:33.935Z"
     },
     {
@@ -46620,7 +46663,7 @@
         ],
         [
           "电网",
-          "池瞑",
+          "池暝",
           "一马",
           "浪迹天涯",
           "山王"
@@ -46691,7 +46734,7 @@
           "stl": 0,
           "card": null,
           "result": "L",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 1
         },
         {
@@ -47402,7 +47445,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 2,
+      "revision": 3,
       "createdAt": "2026-12-07T03:56:02.079Z"
     },
     {
@@ -47429,7 +47472,7 @@
           "老戴",
           "猪咪",
           "VAE",
-          "池瞑",
+          "池暝",
           "一马"
         ],
         [
@@ -47445,7 +47488,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 2,
+      "revision": 3,
       "createdAt": "2026-12-07T06:02:50.484Z"
     },
     {
@@ -51228,7 +51271,7 @@
         [
           "小凯",
           "小铭",
-          "池瞑",
+          "池暝",
           "白云",
           "收徒"
         ],
@@ -51259,7 +51302,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 4,
+      "revision": 5,
       "createdAt": "2026-11-30T16:50:02.857Z"
     },
     {
@@ -51279,7 +51322,7 @@
           "胡金秋",
           "轩少",
           "VAE",
-          "池瞑",
+          "池暝",
           "淡然",
           "蛋面"
         ],
@@ -51341,7 +51384,7 @@
           "stl": 0,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 1
         },
         {
@@ -51605,7 +51648,7 @@
           "stl": 0,
           "card": null,
           "result": "L",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 3
         },
         {
@@ -51803,7 +51846,7 @@
           "stl": 1,
           "card": null,
           "result": "L",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 5
         },
         {
@@ -51913,7 +51956,7 @@
           "stl": 0,
           "card": null,
           "result": "L",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 6
         },
         {
@@ -51968,7 +52011,7 @@
           "stl": 2,
           "card": null,
           "result": "W",
-          "nickname": "池瞑",
+          "nickname": "池暝",
           "roundNumber": 7
         },
         {
@@ -52184,7 +52227,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 19,
+      "revision": 20,
       "createdAt": "2026-11-28T09:01:13.704Z"
     },
     {
@@ -55651,7 +55694,7 @@
         ],
         [
           "乔总",
-          "池瞑",
+          "池暝",
           "小凯",
           "一马",
           "收徒"
@@ -55669,7 +55712,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 3,
+      "revision": 4,
       "createdAt": "2026-11-24T08:14:52.968Z"
     },
     {
@@ -55688,7 +55731,7 @@
         [
           "老戴",
           "摘金",
-          "池瞑",
+          "池暝",
           "骚九",
           "白云"
         ],
@@ -55813,7 +55856,7 @@
       "bracket": {
         "rounds": []
       },
-      "revision": 6,
+      "revision": 7,
       "createdAt": "2026-11-24T10:09:13.347Z"
     },
     {
@@ -59590,8 +59633,8 @@
     },
     "seasonResetDay": 11
   },
-  "deployUrl": "https://6b220f9501bead71f96f85a2--court-pulse-ol255.netlify.app",
+  "deployUrl": "https://6b239e7647757036507d2f45--court-pulse-ol255.netlify.app",
   "altOrigins": [
-    "https://6b220f9501bead71f96f85a2--court-pulse-ol255.netlify.app"
+    "https://6b239e7647757036507d2f45--court-pulse-ol255.netlify.app"
   ]
 }
