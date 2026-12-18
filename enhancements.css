@@ -330,7 +330,8 @@ select:focus-visible {
 .player-comments-panel {
   position: fixed;
   z-index: 100;
-  width: min(400px, calc(100vw - 16px));
+  width: min(400px, calc(100% - 16px));
+  max-height: calc(100% - 16px);
   max-height: calc(100dvh - 16px);
   overflow: auto;
   padding: 18px;

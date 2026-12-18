@@ -16,6 +16,18 @@ export function initializePlayerComments(api, escapeHtml, onSaved) {
   let loading = 0;
   let saving = false;
 
+  // 评分记录异步加载、展开历史留言时，面板增高后仍需完整留在可视区域。
+  function positionPanel() {
+    if (panel.hidden || !returnFocus) return;
+    const anchor = returnFocus.isConnected ? returnFocus.getBoundingClientRect() : panel.getBoundingClientRect();
+    const top = returnFocus.isConnected ? anchor.bottom + 8 : anchor.top;
+    const viewport = document.documentElement;
+    panel.style.left = `${Math.max(8, Math.min(anchor.left, viewport.clientWidth - panel.offsetWidth - 8))}px`;
+    panel.style.top = `${Math.max(8, Math.min(top, viewport.clientHeight - panel.offsetHeight - 8))}px`;
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(positionPanel).observe(panel);
+  window.addEventListener('resize', positionPanel);
+
   function deviceId() {
     let device = localStorage.getItem('court-pulse-rating-device');
     if (!/^[a-f0-9]{64}$/.test(device || '')) {
@@ -59,12 +71,12 @@ export function initializePlayerComments(api, escapeHtml, onSaved) {
     returnFocus = trigger;
     panel.hidden = false;
     document.querySelector('#commentsPlayerName').textContent = nickname;
+    document.querySelector('#commentCount').textContent = '正在读取评分…';
     form.reset();
     list.innerHTML = '';
     legacy.innerHTML = '';
-    const bounds = trigger.getBoundingClientRect();
-    panel.style.left = `${Math.max(8, Math.min(bounds.left, innerWidth - panel.offsetWidth - 8))}px`;
-    panel.style.top = `${Math.max(8, Math.min(bounds.bottom + 8, innerHeight - Math.min(panel.offsetHeight, innerHeight - 16) - 8))}px`;
+    panel.scrollTop = 0;
+    positionPanel();
     load();
   });
   function close() { if (!saving) { panel.hidden = true; nickname = ''; loading++; returnFocus?.focus(); } }
