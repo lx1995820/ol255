@@ -8,6 +8,7 @@ import { awardWinners } from './lib/award-names.js';
 import { initializeSiteConfig } from './site-config.js';
 import { aggregate, chinaDate, tagsFor, relationships, playerRelationships, rate, statKeys, statLabels, defenseScore, tagTips, aiRatings, aiDimKeys, aiWeights, marginalValue, mvpOutput, mvpDefWeights, setMvpDefWeights, mvpScoreWeights, setMvpScoreWeights, setSeasonResetDay, seasonResetDay, cycleKey, cycleStart, cycleMinimum, weightText } from './lib/statistics.js';
 import { initializePlayerComments, stars } from './player-comments.js';
+import { initializePlayerSearch, searchKey, matchRank } from './player-search.js';
 import { createHistoryRanking } from './history-rank.js';
 
 // 应用外壳兜底：ol255.netlify.app 这个共享子域在 Netlify 部分边缘节点上偶发 404（约 3 成），
@@ -31,6 +32,7 @@ const labels = statLabels;
 let allGames = [];
 let allPlayers = [];
 let historicGames = [];
+let playerSearch;
 let allTournaments = [];
 let allTournamentImages = [];
 // 榜单口径的日期窗口（赛季切换时同步），锦标赛逐场记录按同一窗口并入
@@ -258,7 +260,7 @@ function populateFilter(element, options, label) {
   element.value = options.some(([value]) => String(value) === previous) ? previous : '';
 }
 
-function filteredGames(prefix, query) {
+function filteredGames(prefix, query, exact = false) {
   const dateFilter = select(`#${prefix}DateFilter`);
   const roundFilter = select(`#${prefix}RoundFilter`);
   const dates = [...new Set(allGames.map(game => game.date))].sort().reverse();
@@ -269,7 +271,12 @@ function filteredGames(prefix, query) {
   const options = numbers.map(number => [number, `第${number}场`]);
   if (dated.some(game => game.roundNumber == null)) options.push(['pending', '场次待分配']);
   populateFilter(roundFilter, options, '全部场次');
-  return sortedGames(dated.filter(game => (!query || game.nickname.includes(query))
+  const key = prefix === 'public' && query ? searchKey(query) : '';
+  function matchesPlayer(name) {
+    if (exact) return name === query;
+    return key ? matchRank(searchKey(name), key) >= 0 : name.includes(query);
+  }
+  return sortedGames(dated.filter(game => (!query || matchesPlayer(game.nickname))
     && (!roundFilter.value || (roundFilter.value === 'pending' ? game.roundNumber == null : game.roundNumber === Number(roundFilter.value)))));
 }
 
@@ -338,7 +345,7 @@ function renderPublicGames() {
   select('#publicRecordCount').textContent = roundSummary().text;
   // 表格内「按绰号筛选」为唯一筛选来源（与后台比赛记录一致），顶部查找框输入时同步到这里
   const filterBox = select('#publicFilter');
-  const records = filteredGames('public', filterBox ? filterBox.value.trim() : '');
+  const records = filteredGames('public', filterBox.value.trim(), filterBox.dataset.selectedName === filterBox.value);
   select('#publicGameRows').innerHTML = pageSlice('public', records).map(game => `<tr>${gameCells(game)}${roundThumbCell(game)}</tr>`).join('')
     || '<tr><td colspan="9" class="empty">暂无匹配比赛记录</td></tr>';
   renderPager('public', records.length, renderPublicGames);
@@ -1133,8 +1140,12 @@ function lookupIdentity(nickname) {
 function lookup(query) {
   const box = select('#playerResult');
   const wanted = query.trim();
-  const player = wanted ? allPlayers.find(candidate => candidate.nickname === wanted) : undefined;
-  if (!wanted) { box.hidden = true; return; }
+  if (!wanted || !playerSearch.has(wanted)) {
+    box.hidden = true;
+    box.replaceChildren();
+    return;
+  }
+  const player = allPlayers.find(candidate => candidate.nickname === wanted);
   box.hidden = false;
   if (!player) {
     if (playerTournamentHistory(wanted).length) {
@@ -1144,12 +1155,8 @@ function lookup(query) {
       bindFlip(box);
       return;
     }
-    if (historicGames.some(game => game.nickname === wanted)) {
-      box.innerHTML = `<div class="lookup-card"><div class="lookup-heading">${lookupIdentity(wanted)}</div>
-        <p class="field-help">当前赛季暂无记录，切换到「历史总榜」可查看过往数据。</p></div>`;
-      return;
-    }
-    box.innerHTML = '<div class="lookup-card">暂无此选手的记录，请输入完整绰号。</div>';
+    box.innerHTML = `<div class="lookup-card"><div class="lookup-heading">${lookupIdentity(wanted)}</div>
+      <p class="field-help">当前赛季暂无记录，切换到「历史总榜」可查看过往数据。</p></div>`;
     return;
   }
   if (!aiData.scores.size && allPlayers.length) aiData = aiRatings(allPlayers, leaderMinimum());
@@ -1229,6 +1236,7 @@ async function refreshPublic() {
     honorHistory = data.honors || [];
     allTournaments = data.tournaments || [];
     allTournamentImages = data.tournamentImages || [];
+    playerSearch.update(historicGames, allTournaments);
     renderTournamentSection(allTournaments, escapeHtml, commentButton, allTournamentImages);
     updateHistoryRanking(allTournaments, honorHistory);
     populateSeasonScope();
@@ -1331,15 +1339,21 @@ function initializePublic() {
     activeMetric = button.dataset.key;
     renderPublic();
   };
-  select('#publicSearch').oninput = event => {
-    lookup(event.target.value);
-    // 顶部查找框同时作为比赛记录筛选，输入时同步到表格内的筛选框，两处不会各说各话
-    const filterBox = select('#publicFilter');
-    if (filterBox) filterBox.value = event.target.value;
+  const filterBox = select('#publicFilter');
+  playerSearch = initializePlayerSearch((value, selected) => {
+    lookup(value);
+    filterBox.value = value;
+    // 明确点选后只看本人，避免把「乔老板1」等人的战绩也算进「乔老板」。
+    if (selected) filterBox.dataset.selectedName = value;
+    else delete filterBox.dataset.selectedName;
+    gamePages.public = 1;
+    renderPublicGames();
+  });
+  filterBox.oninput = () => {
+    delete filterBox.dataset.selectedName;
     gamePages.public = 1;
     renderPublicGames();
   };
-  select('#publicFilter').oninput = () => { gamePages.public = 1; renderPublicGames(); };
   select('#publicDateFilter').onchange = () => {
     select('#publicRoundFilter').value = '';
     gamePages.public = 1;
