@@ -24,10 +24,12 @@ export function initializeTeamSplitter(api, escapeHtml) {
     </div>`;
 
   const $ = s => root.querySelector(s);
-  let games = null, tournaments = null;
+  let games = null, tournaments = null, aliasLookup = null;
   let lastStats = null, lastNames = null;
 
   const prod = r => r.pts + 1.8 * r.ast + 1.8 * r.stl + 1.2 * r.blk + 0.6 * r.reb;
+  // 与后台「游戏ID映射」同一套归一化：忽略大小写、空白和常见装饰字符
+  const aliasNorm = v => String(v || '').normalize('NFKC').toLowerCase().replace(/[\s丿丶丨㇏亻彳·\-_]+/g, '');
   const parseNames = raw => [...new Set(raw.split(/[、，,;；\s\n]+/).map(s => s.trim()).filter(Boolean))];
   const parseManual = raw => Object.fromEntries(raw.split('\n').map(l => l.split('=').map(x => x.trim())).filter(p => p[0] && Number.isFinite(Number(p[1]))).map(p => [p[0], Number(p[1])]));
 
@@ -38,15 +40,40 @@ export function initializeTeamSplitter(api, escapeHtml) {
       games = d.games;
     }
     if (!tournaments) { const d = await api('admin/tournaments'); tournaments = d?.tournaments || []; }
+    // 游戏ID/旧昵称 → 规范昵称（如 老胡→胡金秋、池瞑→池暝），解决历史别名查不到数据的问题
+    if (!aliasLookup) {
+      try {
+        const d = await api('admin/aliases');
+        aliasLookup = new Map();
+        for (const row of d?.aliases || []) {
+          if (!row?.alias || !row?.nickname) continue;
+          const key = aliasNorm(row.alias), target = aliasNorm(row.nickname);
+          if (key && target && key !== target) aliasLookup.set(key, row.nickname);
+        }
+      } catch { aliasLookup = new Map(); }
+    }
   }
 
-  // 名字容错：精确匹配 → 唯一包含匹配（如「凯」→「小凯」）
+  // 名字容错：精确匹配 → 映射表 → 唯一包含匹配（如「凯」→「小凯」）
   function resolveNames(names) {
-    const known = [...new Set(games.map(g => g.nickname))];
+    const known = [...new Set([
+      ...games.map(g => g.nickname),
+      ...tournaments.flatMap(t => (t.records || []).map(r => r.nickname)),
+      ...tournaments.flatMap(t => (t.podium || []).flat()),
+      ...tournaments.map(t => t.mvp).filter(Boolean),
+    ].filter(Boolean))];
+    const knownSet = new Set(known);
     return names.map(n => {
-      if (known.includes(n)) return { input: n, name: n };
+      if (knownSet.has(n)) return { input: n, name: n };
+      let mapped = aliasLookup?.get(aliasNorm(n));
+      for (let i = 0; mapped && i < 5; i++) {
+        const next = aliasLookup.get(aliasNorm(mapped));
+        if (!next || next === mapped) break;
+        mapped = next;
+      }
+      if (mapped && knownSet.has(mapped)) return { input: n, name: mapped, resolved: true };
       const hit = known.filter(k => k.includes(n) || n.includes(k));
-      return hit.length === 1 ? { input: n, name: hit[0], resolved: true } : { input: n, name: n, unknown: true };
+      return hit.length === 1 ? { input: n, name: hit[0], resolved: true } : { input: n, name: mapped || n, unknown: true };
     });
   }
 
